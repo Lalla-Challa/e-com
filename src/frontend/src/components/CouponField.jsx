@@ -46,7 +46,7 @@ export function CouponField({ code, onChange, onApplied, subtotal }) {
 
   return (
     <div style={{ marginTop: 'var(--space-md)' }}>
-      <span className="field-label">Trade or privilege code</span>
+      <span className="field-label">Discount code or coupon</span>
       <div className="row" style={{ gap: 'var(--space-sm)', alignItems: 'stretch' }}>
         <input
           className="input grow"
@@ -62,7 +62,7 @@ export function CouponField({ code, onChange, onApplied, subtotal }) {
           }}
         />
         <button type="button" className="btn btn--outline btn-sm" onClick={apply} disabled={checking || !value.trim()}>
-          {checking ? 'Verifying…' : 'Apply'}
+          {checking ? 'Checking…' : 'Apply'}
         </button>
       </div>
       {result && (

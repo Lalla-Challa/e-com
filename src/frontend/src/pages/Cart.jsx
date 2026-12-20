@@ -46,27 +46,30 @@ export function Cart() {
 
       <div className="section-head">
         <div>
-          <h1>Your Bag</h1>
+          <h1>Shopping Cart</h1>
           <p className="eyebrow" style={{ marginTop: 'var(--space-sm)' }}>
-            {itemCount} item{itemCount === 1 ? '' : 's'}
+            {itemCount} item{itemCount === 1 ? '' : 's'} in your cart
             {metres > 0 ? ` • ${metres} metre${metres === 1 ? '' : 's'} of cut length` : ''}
           </p>
         </div>
         {lines.length > 0 && (
-          <button className="eyebrow link-u" onClick={emptyBag}>Clear bag</button>
+          <button className="eyebrow link-u" onClick={emptyBag}>Empty cart</button>
         )}
       </div>
 
       {lines.length === 0 ? (
         <div className="empty">
-          <p style={{ marginBottom: 'var(--space-md)' }}>The bag is empty. No notions have been reserved.</p>
-          <Link className="btn" to="/shop">Enter the catalogue</Link>
+          <p style={{ marginBottom: 'var(--space-md)' }}>Your shopping cart is currently empty.</p>
+          <Link className="btn" to="/shop">Browse Products</Link>
         </div>
       ) : (
         <div className="grid grid--detail">
           <section>
             <div className="ledger">
-              {lines.map((line) => (
+              {lines.map((line) => {
+                const isContinuous = ['metre', 'meter', 'kilo', 'kilogram', 'yard'].includes(String(line.unit || line.specs?.unit || '').toLowerCase())
+                const step = isContinuous ? 0.5 : 1
+                return (
                 <div className="bag-line" key={line.id}>
                   <div className="bag-line__media">
                     {line.image_url && <img src={line.image_url} alt={line.name} />}
@@ -74,52 +77,63 @@ export function Cart() {
 
                   <div className="bag-line__info">
                     <h3 className="bag-line__name"><Link to={`/product/${line.slug}`}>{line.name}</Link></h3>
+                    {line.variant_label && (
+                      <p className="t-body-sm" style={{ margin: '2px 0', fontWeight: 500 }}>
+                        {line.variant_label}
+                      </p>
+                    )}
+                    {line.custom_options && (
+                      <p className="t-body-sm muted" style={{ margin: '2px 0' }}>
+                        {line.custom_options.palette
+                          ? `Custom Mix: ${Object.entries(line.custom_options.palette).filter(([, v]) => v > 0).map(([k, v]) => `${k} ×${v}`).join(', ')}`
+                          : line.custom_options.mix_type}
+                      </p>
+                    )}
                     <p className="bag-line__meta">
-                      {line.specs?.composition || 'Sewing notion'}
-                      {line.specs?.unit_label ? ` • unit rate ${money(line.unit_price)} / ${line.specs.unit_label}` : ''}
+                      {line.specs?.composition || 'Sewing Material'}
+                      {line.specs?.unit_label ? ` • rate ${money(line.unit_price, line.currency || quote?.currency)} / ${line.specs.unit_label}` : ''}
                     </p>
                     {line.price_changed && (
                       <span className="tag tag--error" style={{ marginTop: '0.4rem' }}>
-                        Price updated at the counter — the bag holds {money(line.unit_price)}
+                        Price updated at checkout: {money(line.unit_price, line.currency || quote?.currency)}
                       </span>
                     )}
-                    {!line.is_active && <span className="tag tag--error" style={{ marginTop: '0.4rem' }}>Archived reference</span>}
+                    {!line.is_active && <span className="tag tag--error" style={{ marginTop: '0.4rem' }}>Out of stock</span>}
                   </div>
 
                   <div className="bag-line__actions">
-                    <span className="eyebrow">{line.specs?.unit === 'metre' ? 'Cut length' : 'Quantity'}</span>
+                    <span className="eyebrow">{isContinuous ? 'Quantity / Length' : 'Quantity'}</span>
                     <div className="qty">
-                      <button onClick={() => changeQuantity(line.id, Math.max(0, line.quantity - (line.specs?.unit === 'metre' ? 0.5 : 1)))} aria-label="Reduce">–</button>
+                      <button onClick={() => changeQuantity(line.id, Math.max(0, line.quantity - step))} aria-label="Reduce">–</button>
                       <input
                         aria-label={`Quantity for ${line.name}`}
                         type="number"
-                        min={line.specs?.unit === 'metre' ? 0.5 : 1}
-                        step={line.specs?.unit === 'metre' ? 0.5 : 1}
+                        min={step}
+                        step={step}
                         max={line.stock || 999}
                         value={line.quantity}
                         onChange={(e) => changeQuantity(line.id, Number(e.target.value))}
                       />
-                      <button onClick={() => changeQuantity(line.id, line.quantity + (line.specs?.unit === 'metre' ? 0.5 : 1))} aria-label="Add">+</button>
+                      <button onClick={() => changeQuantity(line.id, line.quantity + step)} aria-label="Add">+</button>
                     </div>
                   </div>
 
                   <div className="bag-line__price">
-                    <span className="eyebrow">Line ledger</span>
+                    <span className="eyebrow">Line Total</span>
                     <p className="tabular" style={{ margin: '0.35rem 0 0', fontFamily: 'var(--serif)', fontSize: 'var(--title-lg)' }}>
-                      {money(line.line_total, quote?.currency || 'USD')}
+                      {money(line.line_total, quote?.currency || 'PKR')}
                     </p>
                   </div>
 
                   <button className="bag-remove" onClick={() => changeQuantity(line.id, 0)} aria-label={`Remove ${line.name}`}>✕</button>
                 </div>
-              ))}
+              )})}
             </div>
 
             <div className="note" style={{ marginTop: 'var(--space-lg)' }}>
-              <p className="eyebrow">Cutting room directive</p>
+              <p className="eyebrow">Careful Packaging</p>
               <p style={{ margin: '0.35rem 0 0' }}>
-                Cut elastic, lace, binding and cord are measured from a single roll before dispatch.
-                Lengths travel rolled on rigid cores so they arrive without crease memory.
+                All threads, cut elastics, laces, and ribbons are measured with precision and packaged securely so they arrive in perfect condition.
               </p>
             </div>
           </section>
@@ -127,28 +141,28 @@ export function Cart() {
           <aside>
             <div className="panel">
               <div className="panel-head">
-                <h2 style={{ margin: 0, fontSize: 'var(--title-lg)' }}>Order ledger</h2>
-                <span className="eyebrow">Server-priced</span>
+                <h2 style={{ margin: 0, fontSize: 'var(--title-lg)' }}>Order Summary</h2>
+                <span className="eyebrow">Checkout</span>
               </div>
 
               <QuoteTotals quote={quote} />
               <CouponField code={couponCode} onChange={setCouponCode} subtotal={subtotal || '0.00'} />
 
               <Link className="btn btn--block" to="/checkout" style={{ marginTop: 'var(--space-lg)' }}>
-                Proceed to dispatch
+                Proceed to Checkout &rarr;
               </Link>
               <p className="field-help" style={{ textAlign: 'center' }}>
-                Complimentary thread card on orders above $75. Cut lengths guaranteed continuous. Duties prepaid worldwide.
+                Secure checkout. Real-time rates and automated tax calculation.
               </p>
             </div>
 
             <div className="panel" style={{ marginTop: 'var(--space-md)' }}>
-              <p className="eyebrow">Bag subtotal</p>
+              <p className="eyebrow">Cart Subtotal</p>
               <p className="tabular" style={{ fontFamily: 'var(--serif)', fontSize: 'var(--headline-sm)', margin: '0.35rem 0 0' }}>
-                {money(subtotal, quote?.currency || 'USD')}
+                {money(subtotal, quote?.currency || 'PKR')}
               </p>
               <p className="t-body-sm muted" style={{ marginTop: 'var(--space-sm)' }}>
-                Tax and carriage are computed by the house before dispatch is committed.
+                Shipping charges and taxes are calculated in the next step.
               </p>
             </div>
           </aside>

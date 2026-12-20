@@ -52,15 +52,24 @@ final class Http
     }
 
     /**
-     * CORS for the configured origins, with credentials. Also terminates
-     * preflight requests.
+     * CORS for configured origins and local/LAN networks, with credentials.
+     * Also terminates preflight requests.
      */
     public static function cors(): void
     {
         $allowed = Env::corsOrigins();
         $origin = isset($_SERVER['HTTP_ORIGIN']) ? rtrim((string) $_SERVER['HTTP_ORIGIN'], '/') : '';
 
-        if ($origin !== '' && in_array($origin, $allowed, true)) {
+        $isAllowed = false;
+        if ($origin !== '') {
+            if (in_array($origin, $allowed, true)) {
+                $isAllowed = true;
+            } elseif (preg_match('#^https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[a-z0-9.-]+\.local)(:\d+)?$#i', $origin)) {
+                $isAllowed = true;
+            }
+        }
+
+        if ($isAllowed) {
             header('Access-Control-Allow-Origin: ' . $origin);
             header('Access-Control-Allow-Credentials: true');
             header('Vary: Origin');
@@ -68,7 +77,7 @@ final class Http
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
             header('Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS');
-            header('Access-Control-Allow-Headers: Content-Type, Authorization');
+            header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
             header('Access-Control-Max-Age: 600');
             http_response_code(204);
             exit;
@@ -76,25 +85,40 @@ final class Http
     }
 
     /**
-     * HttpOnly + Secure + SameSite cookie helper.
+     * Detect whether the incoming request is over HTTPS.
      */
-    public static function setCookie(string $name, string $value, int $maxAge, string $sameSite = 'Strict'): void
+    public static function isSecure(): bool
+    {
+        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+            return true;
+        }
+        if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https') {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * HttpOnly + Secure (when on HTTPS) + SameSite cookie helper.
+     * Over plain HTTP LAN networks, 'secure' must be false so browsers don't drop the cookie.
+     */
+    public static function setCookie(string $name, string $value, int $maxAge, string $sameSite = 'Lax'): void
     {
         setcookie($name, $value, [
             'expires' => time() + $maxAge,
             'path' => '/',
-            'secure' => true,
+            'secure' => self::isSecure(),
             'httponly' => true,
             'samesite' => $sameSite,
         ]);
     }
 
-    public static function clearCookie(string $name, string $sameSite = 'Strict'): void
+    public static function clearCookie(string $name, string $sameSite = 'Lax'): void
     {
         setcookie($name, '', [
             'expires' => time() - 3600,
             'path' => '/',
-            'secure' => true,
+            'secure' => self::isSecure(),
             'httponly' => true,
             'samesite' => $sameSite,
         ]);

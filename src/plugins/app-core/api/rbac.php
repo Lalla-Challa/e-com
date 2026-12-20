@@ -124,8 +124,9 @@ try {
             Http::created(['user_id' => $userId, 'role_id' => $roleId]);
         }
         if ($method === 'DELETE') {
-            $userId = Validate::int($_GET['user_id'] ?? null, 'user_id', 1, PHP_INT_MAX);
-            $roleId = Validate::int($_GET['role_id'] ?? null, 'role_id', 1, PHP_INT_MAX);
+            $body = Validate::jsonBody();
+            $userId = Validate::int($_GET['user_id'] ?? ($body['user_id'] ?? null), 'user_id', 1, PHP_INT_MAX);
+            $roleId = Validate::int($_GET['role_id'] ?? ($body['role_id'] ?? null), 'role_id', 1, PHP_INT_MAX);
             \assert($userId !== null && $roleId !== null);
             $pdo->prepare("DELETE FROM {$userRoles} WHERE user_id = ? AND role_id = ?")->execute([$userId, $roleId]);
             Http::ok(['user_id' => $userId, 'role_id' => $roleId]);
@@ -133,7 +134,7 @@ try {
     }
 
     // ---- Grant / revoke role-permission -------------------------------------
-    if (isset($_GET['grant'])) {
+    if (isset($_GET['grant']) || ($_GET['action'] ?? '') === 'grant') {
         if ($method === 'POST') {
             $body = Validate::jsonBody();
             $roleId = Validate::int($body['role_id'] ?? null, 'role_id', 1, PHP_INT_MAX);
@@ -145,8 +146,9 @@ try {
             Http::created(['role_id' => $roleId, 'permission_id' => $permissionId]);
         }
         if ($method === 'DELETE') {
-            $roleId = Validate::int($_GET['role_id'] ?? null, 'role_id', 1, PHP_INT_MAX);
-            $permissionId = Validate::int($_GET['permission_id'] ?? null, 'permission_id', 1, PHP_INT_MAX);
+            $body = Validate::jsonBody();
+            $roleId = Validate::int($_GET['role_id'] ?? ($body['role_id'] ?? null), 'role_id', 1, PHP_INT_MAX);
+            $permissionId = Validate::int($_GET['permission_id'] ?? ($body['permission_id'] ?? null), 'permission_id', 1, PHP_INT_MAX);
             \assert($roleId !== null && $permissionId !== null);
             $pdo->prepare("DELETE FROM {$rolePermissions} WHERE role_id = ? AND permission_id = ?")->execute([$roleId, $permissionId]);
             Http::ok(['role_id' => $roleId, 'permission_id' => $permissionId]);

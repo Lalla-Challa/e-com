@@ -45,6 +45,15 @@ export function Customers() {
     } catch (err) { setError(err.message) }
   }
 
+  const delGroup = async (id, name) => {
+    if (!window.confirm(`Delete customer group "${name}"?`)) return
+    try {
+      await api.delete(`/customer-groups?id=${id}`)
+      flash(`Customer group "${name}" deleted`)
+      load()
+    } catch (err) { setError(err.message) }
+  }
+
   return (
     <div className="wrap">
       <nav className="breadcrumb" aria-label="Breadcrumb">
@@ -92,7 +101,7 @@ export function Customers() {
             <button className="btn btn-sm" type="submit" disabled={!newGroup.code.trim() || !newGroup.name.trim()}>Create group</button>
           </form>
           <table className="data-table">
-            <thead><tr><th>Code</th><th>Name</th><th className="num">Markup %</th><th className="num">Members</th></tr></thead>
+            <thead><tr><th>Code</th><th>Name</th><th className="num">Markup %</th><th className="num">Members</th><th className="right">Action</th></tr></thead>
             <tbody>
               {groups.map((g) => (
                 <tr key={g.id}>
@@ -100,9 +109,12 @@ export function Customers() {
                   <td>{g.name}</td>
                   <td className="num">{g.price_markup_pct}%</td>
                   <td className="num">{g.member_count}</td>
+                  <td className="right">
+                    <button className="btn btn-sm btn--outline" onClick={() => delGroup(g.id, g.name)}>Delete</button>
+                  </td>
                 </tr>
               ))}
-              {groups.length === 0 && <tr><td colSpan={4} className="muted">No customer groups yet.</td></tr>}
+              {groups.length === 0 && <tr><td colSpan={5} className="muted">No customer groups yet.</td></tr>}
             </tbody>
           </table>
         </div>

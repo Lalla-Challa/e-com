@@ -52,8 +52,8 @@ final class Pricing
     {
         $country = strtoupper(substr(trim($country), 0, 2));
         $stmt = Db::pdo()->query(
-            'SELECT code, name, description, base_rate, per_item, free_over_subtotal,
-                    estimated_days_min, estimated_days_max, countries
+            'SELECT id, code, name, description, base_rate, per_item, free_over_subtotal,
+                    estimated_days_min, estimated_days_max, countries, base_cost, min_order_free
              FROM ' . Db::table('shipping_methods') . '
              WHERE is_active = TRUE
              ORDER BY sort_order ASC, id ASC'
@@ -65,13 +65,21 @@ final class Pricing
             if (\is_array($allowed) && $allowed !== [] && !\in_array($country, array_map('strtoupper', $allowed), true)) {
                 continue;
             }
+            $base = (isset($row['base_cost']) && (float) $row['base_cost'] > 0)
+                ? (string) $row['base_cost']
+                : (string) ($row['base_rate'] ?? '0.00');
+            $freeOver = (isset($row['min_order_free']) && (float) $row['min_order_free'] > 0)
+                ? (string) $row['min_order_free']
+                : ($row['free_over_subtotal'] !== null ? (string) $row['free_over_subtotal'] : null);
+
             $out[] = [
+                'id' => (int) $row['id'],
                 'code' => (string) $row['code'],
                 'name' => (string) $row['name'],
                 'description' => $row['description'] !== null ? (string) $row['description'] : null,
-                'base_rate' => Money::norm($row['base_rate']),
-                'per_item' => Money::norm($row['per_item']),
-                'free_over_subtotal' => $row['free_over_subtotal'] !== null ? Money::norm($row['free_over_subtotal']) : null,
+                'base_rate' => Money::norm($base),
+                'per_item' => Money::norm((string) ($row['per_item'] ?? '0.00')),
+                'free_over_subtotal' => $freeOver !== null ? Money::norm($freeOver) : null,
                 'estimated_days_min' => $row['estimated_days_min'] !== null ? (int) $row['estimated_days_min'] : null,
                 'estimated_days_max' => $row['estimated_days_max'] !== null ? (int) $row['estimated_days_max'] : null,
             ];
@@ -86,7 +94,7 @@ final class Pricing
      * @param array<string, mixed> $method row from shippingMethods()
      * @return array{code: string, name: string, price: string, free: bool}
      */
-    public static function priceShipping(array $method, string $subtotal, int $itemCount): array
+    public static function priceShipping(array $method, string $subtotal, int|float $itemCount): array
     {
         $price = Money::add(Money::norm($method['base_rate']), Money::mulRate(Money::norm($method['per_item']), (string) $itemCount));
         $free = false;
@@ -106,7 +114,7 @@ final class Pricing
     }
 
     /** Cheapest servable method, used as the checkout default. */
-    public static function defaultShipping(string $country, string $subtotal, int $itemCount): ?array
+    public static function defaultShipping(string $country, string $subtotal, int|float $itemCount): ?array
     {
         $priced = [];
         foreach (self::shippingMethods($country) as $method) {
@@ -307,8 +315,17 @@ final class Pricing
         $shippingPrice = $selected['price'] ?? Money::ZERO;
         $total = Money::round(Money::add(Money::add($taxable, $taxAmount), $shippingPrice));
 
+        $defaultCurrency = 'PKR';
+        try {
+            $curStmt = Db::pdo()->query('SELECT code FROM ' . Db::table('currencies') . ' WHERE is_default = TRUE AND is_active = TRUE LIMIT 1');
+            $c = $curStmt->fetchColumn();
+            if ($c) {
+                $defaultCurrency = (string) $c;
+            }
+        } catch (\Throwable $e) {}
+
         return [
-            'currency' => 'USD',
+            'currency' => $defaultCurrency,
             'item_count' => $itemCount,
             'subtotal' => $subtotal,
             'discount' => $discount,

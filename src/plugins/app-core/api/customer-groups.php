@@ -31,7 +31,9 @@ try {
     $members = Db::table('customer_group_members');
     $users = Db::table('users');
 
-    if (isset($_GET['members'])) {
+    $isMembers = isset($_GET['members']) || str_contains($_SERVER['REQUEST_URI'] ?? '', '/members') || ($_GET['action'] ?? '') === 'members';
+
+    if ($isMembers) {
         if ($method === 'POST') {
             $body = Validate::jsonBody();
             $userId = Validate::int($body['user_id'] ?? null, 'user_id', 1, PHP_INT_MAX);
@@ -83,6 +85,13 @@ try {
             'INSERT INTO ' . $groups . ' (code, name, price_markup_pct, created_at, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))'
         )->execute([$code, $name, $markup]);
         Http::created(['id' => (int) $pdo->lastInsertId(), 'code' => $code]);
+    }
+
+    if ($method === 'DELETE') {
+        $id = Validate::int($_GET['id'] ?? null, 'id', 1, PHP_INT_MAX);
+        \assert($id !== null);
+        $pdo->prepare('DELETE FROM ' . $groups . ' WHERE id = ?')->execute([$id]);
+        Http::ok(['id' => $id]);
     }
 
     Http::error(405, 'METHOD_NOT_ALLOWED', 'Unsupported method for customer groups.');

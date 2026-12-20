@@ -171,18 +171,18 @@ try {
         Http::ok(['id' => $itemId]);
     }
 
+    if ($method === 'DELETE' && isset($_GET['item_id'])) {
+        $itemId = Validate::int($_GET['item_id'], 'item_id', 1, PHP_INT_MAX);
+        \assert($itemId !== null);
+        $pdo->prepare('DELETE FROM ' . $setItems . ' WHERE id = ?')->execute([$itemId]);
+        Http::ok(['id' => $itemId]);
+    }
+
     if ($method === 'DELETE' && isset($_GET['set_id'])) {
         $setId = Validate::int($_GET['set_id'], 'set_id', 1, PHP_INT_MAX);
         \assert($setId !== null);
         $pdo->prepare('DELETE FROM ' . $sets . ' WHERE id = ?')->execute([$setId]);
         Http::ok(['id' => $setId]);
-    }
-
-    if ($method === 'DELETE' && isset($_GET['set_id'], $_GET['item_id'])) {
-        $itemId = Validate::int($_GET['item_id'], 'item_id', 1, PHP_INT_MAX);
-        \assert($itemId !== null);
-        $pdo->prepare('DELETE FROM ' . $setItems . ' WHERE id = ?')->execute([$itemId]);
-        Http::ok(['id' => $itemId]);
     }
 
     // ---- Assign / unassign set to product ---------------------------------

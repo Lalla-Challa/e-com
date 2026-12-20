@@ -90,21 +90,21 @@ export function Shop() {
 
         <div className="section-head">
           <div>
-            <h1>{heading}</h1>
+            <h1>{heading === 'All Notions' ? 'Browse Catalog' : heading}</h1>
             <p className="t-body-lg muted" style={{ marginTop: 'var(--space-sm)', maxWidth: '62ch' }}>
-              {settings['shop.intro'] || 'Curated sewing notions selected for strength, finish and daily reliability — sold by the spool, pack and metre.'}
+              {settings['shop.intro'] || 'Quality sewing threads, elastics, buttons, needles and tailor tools — sold by the metre, piece, pack and spool.'}
             </p>
           </div>
           <div className="right">
-            <p className="eyebrow">{result.meta.total || 0} notions catalogued</p>
-            <p className="eyebrow">Counter catalogue • 2026</p>
+            <p className="eyebrow">{result.meta.total || 0} products available</p>
+            <p className="eyebrow">Buttonwalay Store</p>
           </div>
         </div>
 
         <div className="grid grid--sidebar">
           <aside className="filters">
             <div className="field">
-              <label htmlFor="q">Search the catalogue</label>
+              <label htmlFor="q">Search Products</label>
               <input
                 id="q"
                 ref={searchRef}
@@ -115,13 +115,13 @@ export function Shop() {
             </div>
 
             <div className="filter-group">
-              <h4>Chapter</h4>
+              <h4>Category</h4>
               <div className="stack-sm">
                 <button
                   className={`chip${filters.category === '' ? ' is-active' : ''}`}
                   onClick={() => update('category', '')}
                 >
-                  All notions ({result.meta.total || 0})
+                  All Products ({result.meta.total || 0})
                 </button>
                 {categories.map((c) => (
                   <button
@@ -136,7 +136,7 @@ export function Shop() {
             </div>
 
             <div className="filter-group">
-              <h4>Price guide</h4>
+              <h4>Price Range (PKR)</h4>
               <div className="row" style={{ gap: 'var(--space-sm)' }}>
                 <div className="field grow" style={{ marginBottom: 0 }}>
                   <label htmlFor="min_price">From</label>
@@ -205,7 +205,7 @@ export function Shop() {
           <section>
             <div className="row row--between" style={{ paddingBottom: 'var(--space-sm)', borderBottom: '1px solid var(--hairline)', marginBottom: 'var(--space-lg)' }}>
               <span className="eyebrow">
-                {loading ? 'Consulting the catalogue…' : `Displaying ${result.products.length} of ${result.meta.total || 0} catalogued notions`}
+                {loading ? 'Loading products…' : `Showing ${result.products.length} of ${result.meta.total || 0} products`}
               </span>
               <div className="row" style={{ gap: '0.25rem' }}>
                 <button
@@ -220,15 +220,15 @@ export function Shop() {
                   onClick={() => setView('ledger')}
                   aria-pressed={view === 'ledger'}
                 >
-                  Ledger
+                  List
                 </button>
               </div>
             </div>
 
             {loading ? (
-              <p className="muted t-body-sm">Loading catalogue…</p>
+              <p className="muted t-body-sm">Loading products…</p>
             ) : result.products.length === 0 ? (
-              <p className="empty">Nothing in the catalogue matches those criteria.</p>
+              <p className="empty">No products match your search or filter.</p>
             ) : view === 'grid' ? (
               <div className="cloth-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
                 {result.products.map((p) => <ClothCard key={p.id} product={p} showDescription />)}
@@ -238,7 +238,7 @@ export function Shop() {
                 {result.products.map((p) => (
                   <Link key={p.id} to={`/product/${p.slug}`} className="ledger-row" style={{ gridTemplateColumns: '1fr 220px 160px 120px' }}>
                     <span>
-                      <span className="eyebrow">{p.specs?.maker || p.specs?.origin || 'Notions'}</span>
+                      <span className="eyebrow">{p.specs?.maker || p.specs?.origin || 'Sewing Materials'}</span>
                       <span className="t-title serif" style={{ display: 'block' }}>{p.name}</span>
                       <span className="t-body-sm muted">{fabricFacts(p.specs)}</span>
                     </span>
@@ -271,19 +271,19 @@ export function Shop() {
 
             <div className="discipline-grid" style={{ marginTop: 'var(--space-xl)', borderTop: '1px solid var(--hairline)' }}>
               <div className="discipline">
-                <p className="eyebrow">Cutting discipline</p>
+                <p className="eyebrow">Accurate Measurement</p>
                 <h3>Cut to the Metre</h3>
-                <p>Elastic, lace, binding and cord are cut from a single roll to your exact length and dispatched rolled — never folded into a parcel.</p>
+                <p>Elastic, lace, and ribbons are measured accurately and carefully rolled so they arrive without wrinkles.</p>
               </div>
               <div className="discipline">
-                <p className="eyebrow">Serviceable steel</p>
-                <h3>Built to Sharpen</h3>
-                <p>Carbon-steel shears and scissors from benches that still grind a hollow edge — tools meant for a whetstone, not a landfill.</p>
+                <p className="eyebrow">Durable Tools</p>
+                <h3>Built to Last</h3>
+                <p>Sharp tailor shears, scissors, and steel cutters designed for clean fabric cutting and daily sewing work.</p>
               </div>
               <div className="discipline">
-                <p className="eyebrow">Studio accounts</p>
+                <p className="eyebrow">Easy Ordering</p>
                 <h3>Reorder in One Click</h3>
-                <p>Registered studios keep a full re-order history: thread colours, elastic widths and needle sizes repeat exactly from previous consignments.</p>
+                <p>Registered customers keep full order history for fast re-ordering of staple threads, elastics and needle sizes.</p>
               </div>
             </div>
           </section>

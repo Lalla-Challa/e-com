@@ -204,9 +204,14 @@ try {
     }
 
     // ---- Receive items (increment stock + ledger) ----------------------------
-    if ($method === 'POST' && isset($_GET['receive'], $_GET['id'])) {
-        $id = Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX);
-        \assert($id !== null);
+    $isReceive = isset($_GET['receive']) || str_contains($_SERVER['REQUEST_URI'] ?? '', '/receive');
+    $receiveId = isset($_GET['id']) ? Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX, false) : null;
+    if ($receiveId === null && preg_match('#/purchase-orders(?:\.php)?/(\d+)/receive#', $_SERVER['REQUEST_URI'] ?? '', $m)) {
+        $receiveId = (int) $m[1];
+    }
+
+    if ($method === 'POST' && $isReceive && $receiveId !== null) {
+        $id = $receiveId;
 
         $pdo->beginTransaction();
         try {

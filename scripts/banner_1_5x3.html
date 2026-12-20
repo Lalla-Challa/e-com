@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faisal Adnan Nalki Button Store — 1.5x3 ft Portrait Banner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    @page {
+      size: 457.2mm 914.4mm;
+      margin: 0;
+    }
+
+    :root {
+      /* Exact Buttonwalay storefront design tokens (src/frontend/src/styles/global.css) */
+      --canvas: #fafaf7;
+      --ivory: #f5f1e8;
+      --saddle: #7a5c32;
+      --saddle-gold: #c2a068;
+      --madder: #b33a3a;
+      --night: #1c1a17;
+      --night-deep: #13110f;
+      --night-lift: #25221e;
+
+      --urdu: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 457.2mm;
+      height: 914.4mm;
+      overflow: hidden;
+      background-color: var(--night);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .banner-canvas {
+      position: relative;
+      width: 457.2mm;
+      height: 914.4mm;
+      background:
+        radial-gradient(ellipse 85% 65% at 50% 48%, var(--night-lift) 0%, var(--night) 58%, var(--night-deep) 100%);
+      padding: 46mm 42mm; /* generous safe margin on narrow 457.2mm portrait width */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Subtle architectural weave / tailoring cloth grain (pure vector SVG) */
+    .subtle-grain {
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M0 0h16v1H0zM0 8h16v1H0z' fill='%23c2a068' fill-opacity='0.025'/%3E%3Cpath d='M0 0h1v16H0zM8 0h1v16H8z' fill='%23fafaf7' fill-opacity='0.018'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    /* 25mm outer bleed trim border */
+    .bleed-stitch {
+      position: absolute;
+      inset: 25mm;
+      border: 0.45mm dashed rgba(194, 160, 104, 0.28);
+      pointer-events: none;
+    }
+
+    /* Outer architectural double frame */
+    .outer-frame {
+      position: absolute;
+      inset: 32mm;
+      border: 1.1mm solid var(--saddle);
+      pointer-events: none;
+    }
+
+    .inner-frame {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: 0.65mm solid rgba(194, 160, 104, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      padding: 64mm 16mm;
+    }
+
+    /* Bespoke corner-tick architectural accents (sharp 0px geometry) */
+    .corner-accent {
+      position: absolute;
+      width: 14mm;
+      height: 14mm;
+      border-color: var(--saddle-gold);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .corner-tl { top: -0.65mm; left: -0.65mm; border-width: 2mm 0 0 2mm; }
+    .corner-tr { top: -0.65mm; right: -0.65mm; border-width: 2mm 2mm 0 0; }
+    .corner-bl { bottom: -0.65mm; left: -0.65mm; border-width: 0 0 2mm 2mm; }
+    .corner-br { bottom: -0.65mm; right: -0.65mm; border-width: 0 2mm 2mm 0; }
+
+    /* Top bespoke tailoring crest (fine-line vector needle & thread) */
+    .crest-row {
+      width: 82%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8mm;
+    }
+
+    .crest-line {
+      flex: 1;
+      height: 0.65mm;
+      background: linear-gradient(90deg, transparent 0%, var(--saddle-gold) 100%);
+    }
+
+    .crest-line.right {
+      background: linear-gradient(90deg, var(--saddle-gold) 0%, transparent 100%);
+    }
+
+    .crest-svg {
+      width: 42mm;
+      height: 42mm;
+      flex-shrink: 0;
+    }
+
+    /* Center Stacked Store Title — Bold Portrait Monumentality */
+    .title-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 30mm;
+      width: 100%;
+    }
+
+    .store-title-line {
+      font-family: var(--urdu);
+      font-weight: 700;
+      color: var(--ivory);
+      line-height: 1.52;
+      letter-spacing: 0;
+      text-shadow: 0 2.5mm 9mm rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+
+    .line-1 {
+      font-size: 164pt;
+    }
+
+    .line-2 {
+      font-size: 140pt;
+      color: #efe7d6;
+    }
+
+    .mid-divider {
+      width: 58%;
+      display: flex;
+      align-items: center;
+      gap: 6mm;
+    }
+
+    .divider-bar {
+      flex: 1;
+      height: 0.75mm;
+      background-color: var(--saddle-gold);
+      opacity: 0.8;
+    }
+
+    .divider-diamond {
+      width: 5mm;
+      height: 5mm;
+      background-color: var(--saddle-gold);
+      transform: rotate(45deg);
+    }
+
+    /* Bottom subtle tailoring stitch ornament */
+    .bottom-ornament {
+      width: 72%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6mm;
+    }
+
+    .bottom-dash {
+      flex: 1;
+      height: 0.6mm;
+      border-top: 0.85mm dashed rgba(194, 160, 104, 0.6);
+    }
+
+    .bottom-dot {
+      width: 3.5mm;
+      height: 3.5mm;
+      background-color: var(--madder);
+      transform: rotate(45deg);
+    }
+  </style>
+</head>
+<body>
+  <div class="banner-canvas">
+    <div class="subtle-grain"></div>
+    <div class="bleed-stitch"></div>
+    <div class="outer-frame"></div>
+
+    <main class="inner-frame">
+      <span class="corner-accent corner-tl"></span>
+      <span class="corner-accent corner-tr"></span>
+      <span class="corner-accent corner-bl"></span>
+      <span class="corner-accent corner-br"></span>
+
+      <!-- Top Vector Tailoring Crest -->
+      <div class="crest-row" aria-hidden="true">
+        <div class="crest-line"></div>
+        <svg class="crest-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="28" stroke="#c2a068" stroke-width="1.2" stroke-dasharray="4 3" />
+          <line x1="16" y1="48" x2="48" y2="16" stroke="#f5f1e8" stroke-width="2" stroke-linecap="round" />
+          <ellipse cx="47" cy="17" rx="2" ry="4" transform="rotate(45 47 17)" stroke="#c2a068" stroke-width="1.4" />
+          <path d="M48 16 C56 16, 54 34, 38 40 C26 44, 22 52, 14 48" stroke="#b33a3a" stroke-width="1.6" fill="none" />
+        </svg>
+        <div class="crest-line right"></div>
+      </div>
+
+      <!-- Primary Store Title (Stacked for 1.5x3 ft Portrait) -->
+      <div class="title-stack">
+        <h1 class="store-title-line line-1">فیصل عدنان</h1>
+        <div class="mid-divider" aria-hidden="true">
+          <div class="divider-bar"></div>
+          <div class="divider-diamond"></div>
+          <div class="divider-bar"></div>
+        </div>
+        <div class="store-title-line line-2">نلکی بٹن سٹور</div>
+      </div>
+
+      <!-- Subtle Bottom Tailoring Stitch Accent -->
+      <div class="bottom-ornament" aria-hidden="true">
+        <div class="bottom-dash"></div>
+        <div class="bottom-dot"></div>
+        <div class="bottom-dash"></div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

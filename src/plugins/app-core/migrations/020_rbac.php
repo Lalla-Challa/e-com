@@ -152,7 +152,7 @@ return static function (PDO $pdo): void {
         'returns:request',
         'coupons:manage',
     ]);
-    $grant('admin', array_keys($seedPermissions));
+    $grant('admin', array_column($seedPermissions, 0));
 
     // ---- Backfill existing users into their current role ------------------
     $existingRoles = [];

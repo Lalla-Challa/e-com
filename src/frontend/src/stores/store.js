@@ -18,8 +18,11 @@ export const useCart = create((set, get) => ({
     }
   },
 
-  add: async (productId, quantity = 1) => {
-    const { data } = await api.post('/cart', { product_id: productId, quantity })
+  add: async (productId, quantity = 1, variantId = null, customOptions = null) => {
+    const payload = { product_id: productId, quantity }
+    if (variantId) payload.variant_id = variantId
+    if (customOptions) payload.custom_options = customOptions
+    const { data } = await api.post('/cart', payload)
     set({ lines: data.cart.lines, subtotal: data.cart.subtotal, itemCount: data.cart.item_count })
   },
 

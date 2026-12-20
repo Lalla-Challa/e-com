@@ -79,6 +79,17 @@ export function Attributes() {
     } catch (err) { setError(err.message) }
   }
 
+  const delItem = async (itemId) => {
+    if (!window.confirm('Delete this attribute from the set?')) return
+    try {
+      await api.delete(`/attributes?item_id=${itemId}`)
+      if (activeSet) {
+        api.get(`/attributes?set_id=${activeSet.id}`).then(({ data }) => setItems(data.items || []))
+      }
+      flash('Attribute deleted')
+    } catch (err) { setError(err.message) }
+  }
+
   const assignSet = async (productId, setId) => {
     try {
       await api.post(`/attributes?products=${productId}&set=1`, { set_id: Number(setId) })
@@ -183,7 +194,7 @@ export function Attributes() {
                     <td className="tabular">{item.attribute_name}</td>
                     <td className="num">{item.position}</td>
                     <td className="num muted">{item.is_required ? 'yes' : 'no'}</td>
-                    <td className="right"><button className="btn btn-sm">Delete</button></td>
+                    <td className="right"><button className="btn btn-sm" onClick={() => delItem(item.id)}>Delete</button></td>
                   </tr>
                 ))}
                 {items.length === 0 && <tr><td colSpan={4} className="muted">No attributes defined yet.</td></tr>}

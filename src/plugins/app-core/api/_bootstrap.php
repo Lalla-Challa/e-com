@@ -14,6 +14,7 @@ require_once dirname(__DIR__) . '/includes/slug.php';
 require_once dirname(__DIR__) . '/includes/auth-utils.php';
 require_once dirname(__DIR__) . '/includes/migrations.php';
 require_once dirname(__DIR__) . '/includes/pricing.php';
+require_once dirname(__DIR__) . '/includes/smtp-transport.php';
 require_once dirname(__DIR__) . '/includes/mailer.php';
 
 // Fail fast on a missing secret — never boot a token-signing endpoint without it.

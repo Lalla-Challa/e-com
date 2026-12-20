@@ -285,8 +285,9 @@ req "$BUYER_JAR" POST "$API/checkout.php" "$ADDR"
 expect_status "checkout 201" 201 "$STATUS"
 expect_contains "order pending" "$BODY" '"status":"pending"'
 ORDER_ID="$(printf '%s' "$BODY" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)"
-[ "$(db "SELECT stock FROM ${TABLE_PREFIX}app_products WHERE id=$DRAIN_ID")" = "0" ] \
-  && ok "stock drained to 0" || bad "stock not zero after checkout"
+DRAIN_STOCK="$(db "SELECT stock FROM ${TABLE_PREFIX}app_products WHERE id=$DRAIN_ID")"
+{ [ "$DRAIN_STOCK" = "0" ] || [ "$DRAIN_STOCK" = "0.00" ]; } \
+  && ok "stock drained to 0" || bad "stock not zero after checkout ($DRAIN_STOCK)"
 
 req "$BUYER_JAR" POST "$API/cart.php" "{\"product_id\":$DRAIN_ID,\"quantity\":1}"
 expect_status "re-add out-of-stock -> 422" 422 "$STATUS"
@@ -297,8 +298,9 @@ req "$BUYER_JAR" POST "$API/cart.php" "{\"product_id\":$CHALK_ID,\"quantity\":7}
 req "$BUYER_JAR" POST "$API/checkout.php" "$ADDR"
 expect_status "over-stock checkout -> 422" 422 "$STATUS"
 expect_contains "stock conflict code" "$BODY" '"code":"STOCK_CONFLICT"'
-[ "$(db "SELECT stock FROM ${TABLE_PREFIX}app_products WHERE id=$CHALK_ID")" = "5" ] \
-  && ok "chalk stock untouched after rollback" || bad "stock changed during failed checkout"
+CHALK_STOCK="$(db "SELECT stock FROM ${TABLE_PREFIX}app_products WHERE id=$CHALK_ID")"
+{ [ "$CHALK_STOCK" = "5" ] || [ "$CHALK_STOCK" = "5.00" ]; } \
+  && ok "chalk stock untouched after rollback" || bad "stock changed during failed checkout ($CHALK_STOCK)"
 [ "$(db "SELECT COUNT(*) FROM ${TABLE_PREFIX}app_cart_items ci JOIN ${TABLE_PREFIX}app_cart c ON c.id=ci.cart_id WHERE c.user_id=(SELECT id FROM ${TABLE_PREFIX}app_users WHERE email='$BUYER_EMAIL')")" -ge 1 ] \
   && ok "cart preserved after rollback" || bad "cart cleared by failed checkout"
 

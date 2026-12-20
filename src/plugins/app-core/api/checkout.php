@@ -39,8 +39,10 @@ try {
     // Packaging choices offered on the destination step. The server owns the
     // persisted wording so the record cannot drift from what the UI offers.
     $packagingDirectives = [
-        'tube' => 'Continuous tube roll — Rolled on a rigid core to preserve fibre nap and avoid cross-grain creasing. Ideal when pattern matching.',
-        'box' => 'Flat archival box — Acid-free Japanese tissue interleaved fold. Compact footprint for smaller lengths and notions.',
+        'tube' => 'Protective tube roll — Rolled on rigid core to prevent creasing.',
+        'box' => 'Standard box / flat fold packing.',
+        'standard' => 'Standard Box / Flyer Packing',
+        'protective' => 'Extra Bubble & Roll Protection',
     ];
 
     try {
@@ -51,7 +53,10 @@ try {
         $email = $identity['user_id'] !== null ? null : Validate::email($body['email'] ?? null);
         $couponCode = Validate::str($body['coupon_code'] ?? null, 'coupon_code', 1, 64, false);
         $shippingCode = Validate::str($body['shipping_code'] ?? null, 'shipping_code', 1, 64, false);
-        $packaging = Validate::enum($body['packaging'] ?? null, 'packaging', array_keys($packagingDirectives), false);
+        $packaging = Validate::str($body['packaging'] ?? null, 'packaging', 1, 120, false);
+        $customerNotes = Validate::str($body['notes'] ?? ($body['delivery_instructions'] ?? null), 'notes', 1, 1000, false);
+        $paymentMethod = Validate::enum($body['payment_method'] ?? 'cod', 'payment_method', ['cod', 'bank_transfer'], false) ?? 'cod';
+        $paymentReference = Validate::str($body['payment_reference'] ?? null, 'payment_reference', 0, 120, false);
     } catch (ValidationException $e) {
         Http::error(400, 'VALIDATION_FAILED', 'Please check the highlighted fields.', $e->fields);
     }
@@ -96,7 +101,7 @@ try {
         $cartId = (int) $cartRow['id'];
 
         $itemStmt = $pdo->prepare(
-            'SELECT i.id, i.product_id, i.quantity, i.unit_price, p.stock, p.is_active, p.name
+            'SELECT i.id, i.product_id, i.variant_id, i.quantity, i.unit_price, i.custom_options, p.stock, p.is_active, p.name, p.unit
              FROM ' . $cartItems . ' i
              JOIN ' . $products . ' p ON p.id = i.product_id
              WHERE i.cart_id = ?
@@ -178,41 +183,100 @@ try {
         }
 
         $now = gmdate('Y-m-d H:i:s.v');
-        $insertOrder = $pdo->prepare(
-            'INSERT INTO ' . $orders . ' (user_id, status, subtotal, discount, shipping, tax, total, currency,
-                                          shipping_address, billing_address, created_at, updated_at,
-                                          coupon_id, coupon_code, tax_rate, tax_name,
-                                          shipping_method_code, shipping_method_name, item_count, customer_email)
-             VALUES (?, \'pending\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                     ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-        $insertOrder->execute([
-            $customerId,
-            $quote['subtotal'],
-            $quote['discount'],
-            $quote['shipping']['amount'],
-            $quote['tax']['amount'],
-            $quote['total'],
-            $quote['currency'],
-            json_encode($shipping, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-            json_encode($billing, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-            $now,
-            $now,
-            $quote['coupon']['id'] ?? null,
-            $quote['coupon']['code'] ?? null,
-            $quote['tax']['rate'],
-            $quote['tax']['name'],
-            $quote['shipping']['code'],
-            $quote['shipping']['name'],
-            $itemCount,
-            $customerEmail,
-        ]);
+        // Check if payment columns exist on orders table
+        $hasPaymentCol = false;
+        try {
+            $checkCol = $pdo->query("SHOW COLUMNS FROM {$orders} LIKE 'payment_method'");
+            $hasPaymentCol = $checkCol && $checkCol->rowCount() > 0;
+        } catch (Throwable) {}
+
+        if ($hasPaymentCol) {
+            $insertOrder = $pdo->prepare(
+                'INSERT INTO ' . $orders . ' (user_id, status, subtotal, discount, shipping, tax, total, currency,
+                                              shipping_address, billing_address, created_at, updated_at,
+                                              coupon_id, coupon_code, tax_rate, tax_name,
+                                              shipping_method_code, shipping_method_name, item_count, customer_email,
+                                              payment_method, payment_reference, payment_status)
+                 VALUES (?, \'pending\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                         ?, ?, ?, ?, ?, ?, ?, ?,
+                         ?, ?, \'pending\')'
+            );
+            $insertOrder->execute([
+                $customerId,
+                $quote['subtotal'],
+                $quote['discount'],
+                $quote['shipping']['amount'],
+                $quote['tax']['amount'],
+                $quote['total'],
+                $quote['currency'],
+                json_encode($shipping, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                json_encode($billing, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                $now,
+                $now,
+                $quote['coupon']['id'] ?? null,
+                $quote['coupon']['code'] ?? null,
+                $quote['tax']['rate'],
+                $quote['tax']['name'],
+                $quote['shipping']['code'],
+                $quote['shipping']['name'],
+                $itemCount,
+                $customerEmail,
+                $paymentMethod,
+                $paymentReference,
+            ]);
+        } else {
+            $insertOrder = $pdo->prepare(
+                'INSERT INTO ' . $orders . ' (user_id, status, subtotal, discount, shipping, tax, total, currency,
+                                              shipping_address, billing_address, created_at, updated_at,
+                                              coupon_id, coupon_code, tax_rate, tax_name,
+                                              shipping_method_code, shipping_method_name, item_count, customer_email)
+                 VALUES (?, \'pending\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                         ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $insertOrder->execute([
+                $customerId,
+                $quote['subtotal'],
+                $quote['discount'],
+                $quote['shipping']['amount'],
+                $quote['tax']['amount'],
+                $quote['total'],
+                $quote['currency'],
+                json_encode($shipping, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                json_encode($billing, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                $now,
+                $now,
+                $quote['coupon']['id'] ?? null,
+                $quote['coupon']['code'] ?? null,
+                $quote['tax']['rate'],
+                $quote['tax']['name'],
+                $quote['shipping']['code'],
+                $quote['shipping']['name'],
+                $itemCount,
+                $customerEmail,
+            ]);
+        }
         $orderId = (int) $pdo->lastInsertId();
 
-        // Lodge the packaging directive on the record — guests included. The
-        // author is the buyer (null user id is allowed by the schema), and the
-        // note is customer-visible so it shows up in the order's trail.
+        // Lodge payment method documentation note
+        $payLabel = $paymentMethod === 'bank_transfer' ? 'Direct Bank Transfer (IBFT)' : 'Cash on Delivery (COD)';
+        $payMsg = 'Selected Payment: ' . $payLabel;
+        if ($paymentReference !== null && $paymentReference !== '') {
+            $payMsg .= ' · Trx/Ref ID: ' . $paymentReference;
+        }
+        $pdo->prepare(
+            'INSERT INTO ' . $notes . ' (order_id, author_user_id, author_name, visibility, body, created_at)
+             VALUES (?, ?, ?, \'customer\', ?, ?)'
+        )->execute([
+            $orderId,
+            $customerId,
+            $customerName,
+            $payMsg,
+            $now,
+        ]);
+
+        // Lodge the packaging directive or delivery notes on the record — guests included.
         if ($packaging !== null) {
+            $label = $packagingDirectives[$packaging] ?? ('Packaging option: ' . $packaging);
             $pdo->prepare(
                 'INSERT INTO ' . $notes . ' (order_id, author_user_id, author_name, visibility, body, created_at)
                  VALUES (?, ?, ?, \'customer\', ?, ?)'
@@ -220,13 +284,26 @@ try {
                 $orderId,
                 $customerId,
                 $customerName,
-                'Packaging directive: ' . $packagingDirectives[$packaging],
+                'Packaging directive: ' . $label,
+                $now,
+            ]);
+        }
+
+        if ($customerNotes !== null) {
+            $pdo->prepare(
+                'INSERT INTO ' . $notes . ' (order_id, author_user_id, author_name, visibility, body, created_at)
+                 VALUES (?, ?, ?, \'customer\', ?, ?)'
+            )->execute([
+                $orderId,
+                $customerId,
+                $customerName,
+                'Delivery instructions: ' . $customerNotes,
                 $now,
             ]);
         }
 
         $insertItem = $pdo->prepare(
-            'INSERT INTO ' . $orderItems . ' (order_id, product_id, quantity, unit_price, created_at) VALUES (?, ?, ?, ?, ?)'
+            'INSERT INTO ' . $orderItems . ' (order_id, product_id, variant_id, quantity, unit, unit_price, custom_options, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $decStock = $pdo->prepare('UPDATE ' . $products . ' SET stock = stock - ?, updated_at = ? WHERE id = ? AND stock >= ?');
         $ledgerStmt = $pdo->prepare(
@@ -235,7 +312,15 @@ try {
 
         foreach ($lines as $line) {
             $qty = (string) $line['quantity'];
-            $insertItem->execute([$orderId, (int) $line['product_id'], $qty, (string) $line['unit_price'], $now]);
+            $unit = (string) ($line['unit'] ?? 'piece');
+            $variantId = $line['variant_id'] !== null ? (int) $line['variant_id'] : null;
+            $customOpts = $line['custom_options'] !== null ? (string) $line['custom_options'] : null;
+            $insertItem->execute([$orderId, (int) $line['product_id'], $variantId, $qty, $unit, (string) $line['unit_price'], $customOpts, $now]);
+            if ($customOpts !== null && $customOpts !== '') {
+                $pdo->prepare(
+                    'INSERT INTO ' . $orderNotes . ' (order_id, author_id, author_name, visibility, body, created_at) VALUES (?, ?, ?, \'customer\', ?, ?)'
+                )->execute([$orderId, $customerId, $shippingName, $line['name'] . ' — Custom Mix: ' . $customOpts, $now]);
+            }
             $decStock->execute([$qty, $now, (int) $line['product_id'], $qty]);
             if ($decStock->rowCount() !== 1) {
                 throw new RuntimeException('Stock changed while checking out (product ' . $line['product_id'] . ').');
@@ -281,6 +366,9 @@ try {
     $orderPayload = [
         'id' => (int) $order['id'],
         'status' => (string) $order['status'],
+        'payment_method' => $paymentMethod,
+        'payment_reference' => $paymentReference,
+        'payment_status' => 'pending',
         'subtotal' => Money::norm($order['subtotal']),
         'discount' => Money::norm($order['discount'] ?? 0),
         'shipping' => Money::norm($order['shipping']),

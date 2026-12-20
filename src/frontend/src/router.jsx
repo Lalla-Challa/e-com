@@ -20,6 +20,8 @@ import { PurchaseOrders } from './pages/admin/PurchaseOrders.jsx'
 import { Returns } from './pages/admin/Returns.jsx'
 import { Customers } from './pages/admin/Customers.jsx'
 import { Promotions } from './pages/admin/Promotions.jsx'
+import { Payments } from './pages/admin/Payments.jsx'
+import { EmailSettings } from './pages/admin/EmailSettings.jsx'
 import { Wishlist } from './pages/Wishlist.jsx'
 import { CustomerReturns } from './pages/CustomerReturns.jsx'
 
@@ -27,6 +29,7 @@ export function AppRoutes() {
   return (
     <Layout>
       <Routes>
+        {/* Storefront Routes */}
         <Route path="/" element={<Home />} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/product/:slug" element={<Product />} />
@@ -38,7 +41,17 @@ export function AppRoutes() {
         <Route path="/auth" element={<Auth />} />
         <Route path="/reviews" element={<Reviews />} />
         <Route path="/page/:slug" element={<Page />} />
+
+        {/* Admin Console Routes & Tab Redirects */}
         <Route path="/admin" element={<Dashboard />} />
+        <Route path="/admin/products" element={<Navigate to="/admin?tab=products" replace />} />
+        <Route path="/admin/orders" element={<Navigate to="/admin?tab=orders" replace />} />
+        <Route path="/admin/inventory" element={<Navigate to="/admin?tab=inventory" replace />} />
+        <Route path="/admin/coupons" element={<Navigate to="/admin?tab=coupons" replace />} />
+        <Route path="/admin/cms" element={<Navigate to="/admin?tab=cms" replace />} />
+        <Route path="/admin/overview" element={<Navigate to="/admin?tab=overview" replace />} />
+
+        {/* Dedicated Admin Subpages */}
         <Route path="/admin/roles" element={<Roles />} />
         <Route path="/admin/tax" element={<Tax />} />
         <Route path="/admin/shipping" element={<Shipping />} />
@@ -49,6 +62,10 @@ export function AppRoutes() {
         <Route path="/admin/returns" element={<Returns />} />
         <Route path="/admin/customers" element={<Customers />} />
         <Route path="/admin/promotions" element={<Promotions />} />
+        <Route path="/admin/payments" element={<Payments />} />
+        <Route path="/admin/email" element={<EmailSettings />} />
+
+        {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

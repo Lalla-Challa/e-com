@@ -42,6 +42,14 @@ try {
         $stmt->execute([$email, Auth::hashPassword($password), $fullName]);
         $userId = (int) $pdo->lastInsertId();
 
+        $custRoleStmt = $pdo->prepare('SELECT id FROM ' . Db::table('roles') . ' WHERE name = \'customer\' LIMIT 1');
+        $custRoleStmt->execute();
+        $custRoleId = $custRoleStmt->fetchColumn();
+        if ($custRoleId !== false) {
+            $pdo->prepare('INSERT IGNORE INTO ' . Db::table('user_roles') . ' (user_id, role_id, assigned_at) VALUES (?, ?, UTC_TIMESTAMP(3))')
+                ->execute([$userId, (int) $custRoleId]);
+        }
+
         Auth::issueSessionCookies($userId, 'customer');
         Http::created(['user' => ['id' => $userId, 'email' => $email, 'full_name' => $fullName, 'role' => 'customer']]);
     }

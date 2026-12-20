@@ -188,12 +188,20 @@ try {
     }
 
     // ---- Admin: approve / reject / manage -----------------------------------
-    if ($method === 'PATCH' && isset($_GET['id'])) {
+    $body = $method !== 'GET' ? Validate::jsonBody() : [];
+    $patchId = isset($_GET['id']) ? Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX, false) : null;
+    if ($patchId === null && preg_match('#/returns(?:\.php)?/(\d+)#', $_SERVER['REQUEST_URI'] ?? '', $m)) {
+        $patchId = (int) $m[1];
+    }
+    if ($patchId === null && isset($body['id']) && is_numeric($body['id'])) {
+        $patchId = (int) $body['id'];
+    }
+
+    if ($method === 'PATCH' && $patchId !== null) {
         if ($user['role'] !== 'admin') {
             Http::error(403, 'FORBIDDEN', 'Administrator access required.');
         }
-        $id = Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX);
-        $body = Validate::jsonBody();
+        $id = $patchId;
         $status = Validate::enum($body['status'] ?? null, 'status', ['approved', 'rejected', 'shipped', 'refunded']);
         $refundAmount = Validate::decimal($body['refund_amount'] ?? null, 'refund_amount', 0, 1000000, false);
         \assert($id !== null && $status !== null);

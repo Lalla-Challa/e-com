@@ -66,7 +66,7 @@ export function ClothCard({ product, showDescription = false, compact = false })
             disabled={outOfStock || state === 'busy'}
             onClick={quickAdd}
           >
-            {state === 'busy' ? 'Adding…' : state === 'added' ? 'In bag ✓' : `Add 1 ${unit}`}
+            {state === 'busy' ? 'Adding…' : state === 'added' ? 'Added ✓' : `+ Add ${unit}`}
           </button>
         </div>
 

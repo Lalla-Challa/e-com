@@ -1,14 +1,15 @@
 const BASE = import.meta.env.VITE_API_BASE || '/api'
 
 async function request(path, { method = 'GET', body, headers = {}, retry = true } = {}) {
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
   const res = await fetch(`${BASE}${path}`, {
     method,
     credentials: 'include',
     headers: {
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(body !== undefined && !isFormData ? { 'Content-Type': 'application/json' } : {}),
       ...headers,
     },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
   })
 
   if (res.status === 204) {
@@ -48,6 +49,9 @@ async function request(path, { method = 'GET', body, headers = {}, retry = true 
 export const api = {
   get: (path) => request(path),
   post: (path, body) => request(path, { method: 'POST', body }),
+  upload: (path, formData) => request(path, { method: 'POST', body: formData }),
   patch: (path, body) => request(path, { method: 'PATCH', body }),
-  del: (path) => request(path, { method: 'DELETE' }),
+  put: (path, body) => request(path, { method: 'PUT', body }),
+  delete: (path, body) => request(path, { method: 'DELETE', body }),
+  del: (path, body) => request(path, { method: 'DELETE', body }),
 }

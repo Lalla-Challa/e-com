@@ -48,7 +48,7 @@ export function Promotions() {
 
   const toggle = async (id, active) => {
     try {
-      await api.patch(`/promotions/${id}`, { is_active: active })
+      await api.patch(`/promotions?id=${id}`, { is_active: active })
       load()
       flash(`Rule ${active ? 'activated' : 'paused'}`)
     } catch (err) { setError(err.message) }
@@ -57,7 +57,7 @@ export function Promotions() {
   const del = async (id) => {
     if (!window.confirm('Delete this promotion rule?')) return
     try {
-      await api.delete(`/promotions/${id}`)
+      await api.delete(`/promotions?id=${id}`)
       load()
       flash('Rule deleted')
     } catch (err) { setError(err.message) }
@@ -132,9 +132,9 @@ export function Promotions() {
               {TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </div>
-          <div className="field checkline" style={{ marginBottom: 0, alignItems: 'flex-end' }}>
-            <input type="checkbox" checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} />
-            <label>Active</label>
+          <div className="field" style={{ marginBottom: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', paddingTop: '1.5rem' }}>
+            <input id="rule-active" type="checkbox" checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} style={{ width: 'auto', margin: 0 }} />
+            <label htmlFor="rule-active" style={{ margin: 0, cursor: 'pointer' }}>Active rule</label>
           </div>
         </form>
         <div className="field">
@@ -147,7 +147,7 @@ export function Promotions() {
             }}
             placeholder='{ "min_subtotal": 50 }'
           />
-          <span className="field-help">Example: {{ "min_subtotal": 50, "categories": ["threads"] }}</span>
+          <span className="field-help">{'Example: { "min_subtotal": 50, "categories": ["threads"] }'}</span>
         </div>
         <div className="field" style={{ marginBottom: 'var(--space-lg)' }}>
           <label>Actions (JSON)</label>
@@ -159,7 +159,7 @@ export function Promotions() {
             }}
             placeholder='{ "discount_percent": 10, "max_discount": 50 }'
           />
-          <span className="field-help">Example: {{ "discount_percent": 10, "max_discount": 50 }}</span>
+          <span className="field-help">{'Example: { "discount_percent": 10, "max_discount": 50 }'}</span>
         </div>
         <button className="btn btn-sm" type="submit" disabled={!draft.code.trim()}>Create rule</button>
       </div>

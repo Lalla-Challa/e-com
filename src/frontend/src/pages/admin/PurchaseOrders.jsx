@@ -67,7 +67,7 @@ export function PurchaseOrders() {
   const receive = async (id) => {
     if (!window.confirm('Receive this purchase order? Stock will be incremented and a ledger row written.')) return
     try {
-      await api.post(`/purchase-orders/${id}/receive`)
+      await api.post(`/purchase-orders?receive=1&id=${id}`)
       flash('Order received — stock incremented')
       load()
     } catch (err) { setError(err.message) }

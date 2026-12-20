@@ -1,0 +1,307 @@
+{
+  "summary": {
+    "total": 37,
+    "passed": 37,
+    "failed": 0,
+    "duration_seconds": 50.24,
+    "timestamp": "2026-11-29T14:54:17.186112"
+  },
+  "results": [
+    {
+      "category": "Customer POV",
+      "name": "Storefront Home Page Load",
+      "passed": true,
+      "details": "Title: Buttonwalay \u2014 threads, elastic, needles & cutting tools for makers",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\01_storefront_home.png",
+      "timestamp": "2026-11-29T14:53:30.755721"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Full Page Scrolling & Footer Visibility",
+      "passed": true,
+      "details": "Scrolled to footer cleanly",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\02_storefront_scrolled_footer.png",
+      "timestamp": "2026-11-29T14:53:33.237896"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Catalog Page Load & Product Cards",
+      "passed": true,
+      "details": "Found 9 product cards in catalog",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\03_catalog_shop.png",
+      "timestamp": "2026-11-29T14:53:34.378139"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Catalog Category Filter Interaction",
+      "passed": true,
+      "details": "Successfully filtered catalog",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\04_catalog_filtered.png",
+      "timestamp": "2026-11-29T14:53:35.512091"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Header Search Button Opens Live Popup Modal",
+      "passed": true,
+      "details": "Search modal opened with input & chips",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\05_search_modal_popup.png",
+      "timestamp": "2026-11-29T14:53:36.212344"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Live Search Modal Autocomplete Results",
+      "passed": true,
+      "details": "Found 5 live matching items",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\05b_search_modal_results.png",
+      "timestamp": "2026-11-29T14:53:37.389016"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Search Modal Keyboard Dismissal (Esc)",
+      "passed": true,
+      "details": "Modal dismissed via Esc",
+      "screenshot": null,
+      "timestamp": "2026-11-29T14:53:37.897002"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Product Detail Page & PKR Currency",
+      "passed": true,
+      "details": "Displayed Price: \u20a8 4.50 / 200 m spool",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\06_product_detail.png",
+      "timestamp": "2026-11-29T14:53:39.778663"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Measurement Unit Stepper Interaction",
+      "passed": true,
+      "details": "Incremented from 1 to 2",
+      "screenshot": null,
+      "timestamp": "2026-11-29T14:53:40.299823"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Add Product with Unit to Cart",
+      "passed": true,
+      "details": "Successfully dispatched Add to Bag action",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\07_product_added_to_bag.png",
+      "timestamp": "2026-11-29T14:53:41.893505"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Cart Page & Line Item Ledger",
+      "passed": true,
+      "details": "Cart holds 1 item lines with units",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\08_cart_page.png",
+      "timestamp": "2026-11-29T14:53:43.710085"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Checkout Step 1: Contact Details",
+      "passed": true,
+      "details": "Mounted on http://localhost:5173/checkout",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\09_checkout_step1.png",
+      "timestamp": "2026-11-29T14:53:44.785833"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Checkout Step 2: Destination & Directives",
+      "passed": true,
+      "details": "Advanced to Destination step",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\10_checkout_step2.png",
+      "timestamp": "2026-11-29T14:53:45.869086"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Checkout Step 3: Settlement Review",
+      "passed": true,
+      "details": "Order summary reviewed",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\11_checkout_step3.png",
+      "timestamp": "2026-11-29T14:53:47.489983"
+    },
+    {
+      "category": "Customer POV",
+      "name": "Atomic Order Placement",
+      "passed": true,
+      "details": "Final URL: http://localhost:5173/checkout",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\12_order_confirmed.png",
+      "timestamp": "2026-11-29T14:53:50.571205"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Admin Overview & KPI Telemetry",
+      "passed": true,
+      "details": "Mounted 4 active financial KPI meters",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\13_admin_overview.png",
+      "timestamp": "2026-11-29T14:53:54.854593"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Products Table: Price/Unit Column",
+      "passed": true,
+      "details": "Headers: Product, SKU, Category, Price / Unit, Cost / Unit, Stock Level, Visibility, Actions, ID, Name, Slug, Products Count",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\14_admin_products_table.png",
+      "timestamp": "2026-11-29T14:53:57.773725"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Products Search & Realtime Filtering",
+      "passed": true,
+      "details": "Filtered to 14 matching rows",
+      "screenshot": null,
+      "timestamp": "2026-11-29T14:53:58.302655"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Add Product Modal: Measurement Unit Selector",
+      "passed": true,
+      "details": "Units Available: 10 options (Metre (m), Kilogram (kg), Gram (g), Yard (yd)...)",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\15_admin_add_product_modal.png",
+      "timestamp": "2026-11-29T14:54:00.070228"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Add Product Modal: Currency Selector",
+      "passed": true,
+      "details": "Currencies Available: PKR (\u20a8) \u2014 PKR, AED (\u062f.\u0625) \u2014 AED, EUR (\u20ac) \u2014 EUR, GBP (\u00a3) \u2014 GBP",
+      "screenshot": null,
+      "timestamp": "2026-11-29T14:54:00.070228"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Edit Product Modal Verification",
+      "passed": true,
+      "details": "Successfully opened product edit dossier",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\16_admin_edit_product_modal.png",
+      "timestamp": "2026-11-29T14:54:01.802660"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Inventory Valuation & Costing Report",
+      "passed": true,
+      "details": "Valuation panel mounted",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\17_admin_inventory.png",
+      "timestamp": "2026-11-29T14:54:04.156079"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Direct Stock Ledger Adjustment",
+      "passed": true,
+      "details": "Feedback: Elastic Thread Spool 32m: stock +5 written to the ledger",
+      "screenshot": null,
+      "timestamp": "2026-11-29T14:54:05.720560"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Invoicing KPI Ribbon Telemetry",
+      "passed": true,
+      "details": "Rendered 4 invoice KPI metrics",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\18_admin_invoices_table.png",
+      "timestamp": "2026-11-29T14:54:07.436179"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Invoice Tax Document Actions (Print/PDF)",
+      "passed": true,
+      "details": "Found 7 printable invoice links",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\18_admin_invoices_table.png",
+      "timestamp": "2026-11-29T14:54:07.441190"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Invoices Search Filter",
+      "passed": true,
+      "details": "Filter input accepted queries",
+      "screenshot": null,
+      "timestamp": "2026-11-29T14:54:07.955638"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Default Base Currency PKR (\u20a8)",
+      "passed": true,
+      "details": "Verified PKR set as active primary base currency",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\20_admin_currencies.png",
+      "timestamp": "2026-11-29T14:54:09.689199"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Multi-Currency Management Registry",
+      "passed": true,
+      "details": "Found 6 active currency exchange rows",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\20_admin_currencies.png",
+      "timestamp": "2026-11-29T14:54:09.691217"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Daily Operations: Consignments & Orders",
+      "passed": true,
+      "details": "Found 20 orders in fulfilment ledger",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\21_admin_orders.png",
+      "timestamp": "2026-11-29T14:54:10.416653"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Daily Operations: Procurement & Purchase Orders",
+      "passed": true,
+      "details": "Purchase orders dashboard mounted cleanly",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\22_admin_purchase_orders.png",
+      "timestamp": "2026-11-29T14:54:11.101073"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Daily Operations: Promotions & Threshold Campaigns",
+      "passed": true,
+      "details": "Promotions management dashboard mounted",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\23_admin_promotions.png",
+      "timestamp": "2026-11-29T14:54:11.786808"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Daily Operations: Customer Returns & RMA",
+      "passed": true,
+      "details": "Returns & RMA console mounted",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\24_admin_returns_rma.png",
+      "timestamp": "2026-11-29T14:54:12.472866"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Daily Operations: Client Registry & CRM Dossiers",
+      "passed": true,
+      "details": "Customer dossiers ledger displayed",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\25_admin_customers_crm.png",
+      "timestamp": "2026-11-29T14:54:13.170681"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Daily Operations: Privilege Codes & Coupons",
+      "passed": true,
+      "details": "Coupons management mounted",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\26_admin_coupons.png",
+      "timestamp": "2026-11-29T14:54:13.906440"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Daily Operations: Transactional Mail Outbox",
+      "passed": true,
+      "details": "Outbox queue mounted",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\27_admin_outbox.png",
+      "timestamp": "2026-11-29T14:54:14.599746"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Daily Operations: CMS Policy Dossiers",
+      "passed": true,
+      "details": "CMS dossier editor mounted",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\28_admin_cms.png",
+      "timestamp": "2026-11-29T14:54:15.315138"
+    },
+    {
+      "category": "Admin POV",
+      "name": "Daily Operations: Shipping Methods & Packaging Management",
+      "passed": true,
+      "details": "Shipping console loaded with dynamic methods & packaging options",
+      "screenshot": "D:\\E-COM\\scripts\\cdp_evidence\\29_admin_shipping.png",
+      "timestamp": "2026-11-29T14:54:17.026153"
+    }
+  ]
+}

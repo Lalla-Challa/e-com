@@ -139,3 +139,18 @@ MSYS_NO_PATHCONV=1 docker compose exec db sh -c \
   will drop them (loopback is exempt for localhost dev).
 - `logs/error.log` inside the plugin dir collects API errors; rotate or ship it.
 - Set `WEBHOOK_SECRET` before wiring any payment provider.
+
+
+## Hostinger Deployment
+
+1. **Build the Frontend Bundle**:
+   ```bash
+   cd src/frontend
+   npm install
+   npm run build
+   ```
+   This emits `src/frontend/dist/` which `app-core` serves at `/app` (or configure your web server root).
+2. **Environment Variables (`.env`)**:
+   Copy `.env.example` to `.env` on the server and set production values for `JWT_SECRET`, `CORS_ORIGIN` (your Hostinger domain), `WEBHOOK_SECRET`, and `DEMO_ACCOUNTS=0`.
+3. **Database & Migrations**:
+   Import your MySQL/MariaDB database or run `AppCore\Migrations::run()` on the server, and ensure `src/uploads/` is writable by the web server.

@@ -42,6 +42,7 @@ return static function (PDO $pdo): void {
     $pdo->exec("ALTER TABLE {$orders} MODIFY COLUMN status ENUM('pending','paid','shipped','delivered','fulfilled','cancelled','refunded','returning','returned') NOT NULL DEFAULT 'pending'");
 
     $add($orders, 'fulfilled_at', 'DATETIME(3) NULL');
+    $add($orders, 'delivered_at', 'DATETIME(3) NULL');
     $add($orders, 'returned_at', 'DATETIME(3) NULL');
 
     $fulfillments = Db::table('fulfillments');

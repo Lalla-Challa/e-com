@@ -18,13 +18,13 @@ export function QuoteTotals({ quote, couponError }) {
   return (
     <div className="totals">
       <div className="totals-row">
-        <span>Notions subtotal</span>
+        <span>Items subtotal</span>
         <span className="v">{money(quote.subtotal, quote.currency)}</span>
       </div>
 
       {Number(quote.discount) > 0 && (
         <div className="totals-row">
-          <span>Studio privilege{quote.coupon ? ` · ${quote.coupon.code}` : ''}</span>
+          <span>Discount{quote.coupon ? ` (${quote.coupon.code})` : ''}</span>
           <span className="v neg">−{money(quote.discount, quote.currency)}</span>
         </div>
       )}
@@ -37,13 +37,13 @@ export function QuoteTotals({ quote, couponError }) {
       )}
 
       <div className="totals-row">
-        <span>{shipping.name ? `Carriage — ${shipping.name}` : 'Carriage'}</span>
-        <span className="v">{shippingFree ? 'Waived' : money(shipping.amount, quote.currency)}</span>
+        <span>{shipping.name ? `Shipping — ${shipping.name}` : 'Shipping'}</span>
+        <span className="v">{shippingFree ? 'Free' : money(shipping.amount, quote.currency)}</span>
       </div>
 
       {shippingFree && (
         <p className="field-help" style={{ marginTop: '0.35rem' }}>
-          Complimentary carriage applied{shipping.free_over ? ` on orders above ${money(shipping.free_over, quote.currency)}` : ''} — DDP, duties settled before dispatch.
+          Free shipping applied{shipping.free_over ? ` on orders above ${money(shipping.free_over, quote.currency)}` : ''}.
         </p>
       )}
 

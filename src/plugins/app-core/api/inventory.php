@@ -59,40 +59,43 @@ try {
             Http::error(400, 'VALIDATION_FAILED', 'Adjustment must change the quantity.', ['delta' => 'must not be zero']);
         }
 
-        // Variant adjustments lock the variant row; product adjustments lock the product row.
-        if ($variantId !== null) {
-            $lock = $pdo->prepare('SELECT id, product_id, stock FROM ' . $variants . ' WHERE id = ? LIMIT 1 FOR UPDATE');
-            $lock->execute([$variantId]);
-            $row = $lock->fetch();
-            if ($row === false) {
-                Http::error(404, 'NOT_FOUND', 'Variant not found.');
-            }
-            $targetId = (int) $row['id'];
-            $targetType = 'variant';
-            $currentStock = (int) $row['stock'];
-            $targetProductId = (int) $row['product_id'];
-        } else {
-            $lock = $pdo->prepare('SELECT id, stock FROM ' . $products . ' WHERE id = ? LIMIT 1 FOR UPDATE');
-            $lock->execute([$productId]);
-            $row = $lock->fetch();
-            if ($row === false) {
-                Http::error(404, 'NOT_FOUND', 'Product not found.');
-            }
-            $targetId = $productId;
-            $targetType = 'product';
-            $currentStock = (int) $row['stock'];
-            $targetProductId = $productId;
-        }
-
-        $newStock = $currentStock + $delta;
-        if ($newStock < 0) {
-            Http::error(422, 'STOCK_ADJUSTMENT_INVALID', 'Adjustment would take stock below zero.', [
-                'delta' => 'only ' . $currentStock . ' units on hand',
-            ]);
-        }
-
         $pdo->beginTransaction();
         try {
+            // Variant adjustments lock the variant row; product adjustments lock the product row.
+            if ($variantId !== null) {
+                $lock = $pdo->prepare('SELECT id, product_id, stock FROM ' . $variants . ' WHERE id = ? LIMIT 1 FOR UPDATE');
+                $lock->execute([$variantId]);
+                $row = $lock->fetch();
+                if ($row === false) {
+                    $pdo->rollBack();
+                    Http::error(404, 'NOT_FOUND', 'Variant not found.');
+                }
+                $targetId = (int) $row['id'];
+                $targetType = 'variant';
+                $currentStock = (int) $row['stock'];
+                $targetProductId = (int) $row['product_id'];
+            } else {
+                $lock = $pdo->prepare('SELECT id, stock FROM ' . $products . ' WHERE id = ? LIMIT 1 FOR UPDATE');
+                $lock->execute([$productId]);
+                $row = $lock->fetch();
+                if ($row === false) {
+                    $pdo->rollBack();
+                    Http::error(404, 'NOT_FOUND', 'Product not found.');
+                }
+                $targetId = $productId;
+                $targetType = 'product';
+                $currentStock = (int) $row['stock'];
+                $targetProductId = $productId;
+            }
+
+            $newStock = $currentStock + $delta;
+            if ($newStock < 0) {
+                $pdo->rollBack();
+                Http::error(422, 'STOCK_ADJUSTMENT_INVALID', 'Adjustment would take stock below zero.', [
+                    'delta' => 'only ' . $currentStock . ' units on hand',
+                ]);
+            }
+
             if ($variantId !== null) {
                 $pdo->prepare('UPDATE ' . $variants . ' SET stock = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?')
                     ->execute([$newStock, $variantId]);
@@ -108,7 +111,9 @@ try {
 
             $pdo->commit();
         } catch (Throwable $e) {
-            $pdo->rollBack();
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             throw $e;
         }
 

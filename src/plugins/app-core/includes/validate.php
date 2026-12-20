@@ -196,7 +196,7 @@ final class Validate
             throw new ValidationException([$field => 'must be an object']);
         }
         $out = [];
-        foreach (['full_name' => [1, 120], 'line1' => [1, 200], 'line2' => [0, 200], 'city' => [1, 100], 'region' => [0, 100], 'postal_code' => [1, 20], 'country' => [2, 2], 'phone' => [0, 30]] as $key => [$min, $max]) {
+        foreach (['full_name' => [1, 120], 'line1' => [1, 200], 'line2' => [0, 200], 'city' => [1, 100], 'region' => [0, 100], 'postal_code' => [0, 20], 'country' => [2, 2], 'phone' => [0, 30]] as $key => [$min, $max]) {
             $parsed = self::str($value[$key] ?? null, "{$field}.{$key}", $min, $max, $min > 0);
             if ($parsed !== null) {
                 $out[$key] = $parsed;

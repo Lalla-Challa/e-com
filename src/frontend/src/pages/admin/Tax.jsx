@@ -74,16 +74,18 @@ export function Tax() {
   }
 
   const delClass = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this tax class?')) return
     try {
-      await api.delete(`/tax/classes/${id}`)
+      await api.delete(`/tax?classes=1&id=${id}`)
       load()
       flash('Tax class deleted')
     } catch (err) { setError(err.message) }
   }
 
   const delRate = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this tax rate?')) return
     try {
-      await api.delete(`/tax/rates/${id}`)
+      await api.delete(`/tax?rates=1&id=${id}`)
       load()
       flash('Tax rate deleted')
     } catch (err) { setError(err.message) }

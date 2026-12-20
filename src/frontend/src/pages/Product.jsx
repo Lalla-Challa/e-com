@@ -25,6 +25,9 @@ export function Product() {
   const [reviews, setReviews] = useState([])
   const [related, setRelated] = useState([])
   const [view, setView] = useState(0)
+  const [selectedVariant, setSelectedVariant] = useState(null)
+  const [mixMode, setMixMode] = useState('seller')
+  const [mixCounts, setMixCounts] = useState({})
   const [metres, setMetres] = useState(1)
   const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -33,10 +36,11 @@ export function Product() {
   const specs = product?.specs || {}
   const dossier = specs.dossier || {}
   const unit = specs.unit_label || 'unit'
-  const price = Number(product?.price || 0)
+  const price = Number(product?.price || 0) + Number(selectedVariant?.price_adjustment || 0)
 
   useEffect(() => {
     setProduct(null)
+    setSelectedVariant(null)
     setRelated([])
     setStatus(null)
     setView(0)
@@ -44,6 +48,16 @@ export function Product() {
     api.get(`/products?slug=${slug}`)
       .then(({ data }) => {
         setProduct(data.product)
+        if (data.product?.variants?.length > 0) {
+          setSelectedVariant(data.product.variants[0])
+        }
+        const cm = data.product?.specs?.custom_mix
+        if (cm?.colors?.length) {
+          const init = {}
+          cm.colors.forEach((c) => { init[c] = 0 })
+          setMixCounts(init)
+          setMixMode('seller')
+        }
         setSummary(data.reviews_summary ?? { count: 0, average: 0 })
       })
       .catch(() => setProduct(false))
@@ -61,28 +75,76 @@ export function Product() {
 
   const lineTotal = useMemo(() => (price * metres).toFixed(2), [price, metres])
 
-  if (product === null) return <div className="wrap"><p className="muted">Consulting the catalogue…</p></div>
+  if (product === null) return <div className="wrap"><p className="muted">Loading product details…</p></div>
   if (product === false) {
     return (
       <div className="wrap">
-        <h1>Notion not found</h1>
-        <p className="muted">That reference is not in the catalogue. It may have been retired.</p>
-        <Link className="btn" to="/shop">Back to the catalogue</Link>
+        <h1>Product not found</h1>
+        <p className="muted">This product could not be found or is no longer available in the store.</p>
+        <Link className="btn" to="/shop">Back to Catalog</Link>
       </div>
     )
   }
 
+  const variants = product.variants || []
   const outOfStock = product.stock === 0
-  const step = specs.unit === 'metre' ? 0.5 : 1
+  const isContinuous = ['metre', 'meter', 'kilo', 'kilogram', 'yard'].includes(String(specs.unit || product.unit || '').toLowerCase())
+  const step = isContinuous ? 0.5 : 1
   const maxMetres = outOfStock ? step : Math.max(step, product.stock)
-  const views = [product.image_url].filter(Boolean)
+  const rawViews = [
+    product.image_url,
+    ...(Array.isArray(specs.gallery) ? specs.gallery : []),
+    ...variants.map((v) => v.attributes?.image_url),
+  ].filter(Boolean)
+  const views = [...new Set(rawViews)]
+
+  const swatchColor = (name) => {
+    const n = String(name || '').toLowerCase().trim()
+    if (n === 'red') return '#c53030'
+    if (n === 'black') return '#1a202c'
+    if (n === 'white') return '#ffffff'
+    if (n === 'off-white' || n === 'off white' || n === 'cream') return '#f5f0e6'
+    if (n === 'blue') return '#2b6cb0'
+    if (n === 'navy blue' || n === 'navy') return '#1a365d'
+    if (n === 'green') return '#2f855a'
+    if (n === 'yellow') return '#d69e2e'
+    if (n === 'orange') return '#dd6b20'
+    if (n === 'pink') return '#d53f8c'
+    if (n === 'dark pink') return '#b83280'
+    if (n === 'baby pink') return '#fbb6ce'
+    if (n === 'brown') return '#744210'
+    if (n === 'colorful' || n.includes('custom') || n.includes('mix')) return 'conic-gradient(#c53030, #d69e2e, #2f855a, #2b6cb0, #c53030)'
+    return '#cbd5e0'
+  }
+
+  const customMixConfig = specs.custom_mix || null
+  const isCustomMixSelected = Boolean(
+    customMixConfig &&
+    (selectedVariant?.attributes?.Color === 'Custom / Mix' ||
+      selectedVariant?.attributes?.Option === 'Custom / Mix')
+  )
+  const mixTotalTarget = Number(customMixConfig?.total || 10)
+  const mixCurrentTotal = Object.values(mixCounts).reduce((a, b) => a + Number(b || 0), 0)
 
   const addToCart = async () => {
+    if (isCustomMixSelected && mixMode === 'custom' && mixCurrentTotal !== mixTotalTarget) {
+      setStatus({
+        ok: false,
+        message: `Please select exactly ${mixTotalTarget} ${customMixConfig.unit || 'pieces'} for your custom mix (currently ${mixCurrentTotal}/${mixTotalTarget}), or choose Seller's Choice.`,
+      })
+      return
+    }
     setBusy(true)
     setStatus(null)
     try {
-      await add(product.id, metres)
-      setStatus({ ok: true, message: `${metres}${specs.unit === 'metre' ? 'm' : ''} ${product.name} added to your bag.` })
+      let customOptions = null
+      if (isCustomMixSelected) {
+        customOptions = mixMode === 'seller'
+          ? { mix_type: "Seller's Choice (Assorted)" }
+          : { mix_type: 'Custom Mix', palette: mixCounts }
+      }
+      await add(product.id, metres, selectedVariant?.id || null, customOptions)
+      setStatus({ ok: true, message: `${metres} ${specs.unit_label || 'unit'} of ${product.name} added to your cart.` })
     } catch (e) {
       setStatus({ ok: false, message: e.message })
     } finally {
@@ -109,6 +171,30 @@ export function Product() {
               {views.length > 1 ? `View ${String(view + 1).padStart(2, '0')} • counter plate` : 'Plate 01 • counter plate'}
             </p>
             {views[view] && <img src={views[view]} alt={product.name} />}
+            {views.length > 1 && (
+              <div style={{ display: 'flex', gap: '8px', marginTop: 'var(--space-sm)', flexWrap: 'wrap' }}>
+                {views.map((src, idx) => (
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => setView(idx)}
+                    style={{
+                      padding: 0,
+                      border: view === idx ? '2px solid var(--ink, #1a1a1a)' : '1px solid #ddd',
+                      borderRadius: '4px',
+                      overflow: 'hidden',
+                      width: '56px',
+                      height: '56px',
+                      cursor: 'pointer',
+                      background: '#fff',
+                    }}
+                    aria-label={`View image ${idx + 1}`}
+                  >
+                    <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="row row--between" style={{ marginTop: 'var(--space-sm)' }}>
               <span className="eyebrow tabular">Batch record: {specs.ref || 'BTH-00'}</span>
               <span className="eyebrow">Daylight verified</span>
@@ -128,15 +214,167 @@ export function Product() {
               )}
               {outOfStock
                 ? <span className="tag tag--error">Sold out</span>
-                : <span className="tag tag--ok">In stock · {product.stock}{specs.unit === 'metre' ? 'm' : ''}</span>}
+                : <span className="tag tag--ok">In stock · {product.stock} {specs.unit_label || 'units'}</span>}
             </div>
 
-            <p className="t-body-lg">{product.description}</p>
+            <p className="t-body-lg">{specs.short_description || product.description}</p>
 
             <div className="pdp-price">
-              {money(product.price, product.currency)}
+              {money(price, product.currency)}
               {specs.unit_label && <span className="unit"> / {specs.unit_label}</span>}
             </div>
+
+            {variants.length > 0 && (() => {
+              const attrKeys = []
+              variants.forEach((v) => {
+                Object.keys(v.attributes || {}).forEach((k) => {
+                  if (k !== 'image_url' && k !== 'Pack Size' && !attrKeys.includes(k)) {
+                    attrKeys.push(k)
+                  }
+                })
+              })
+
+              const selectAttr = (key, val) => {
+                const currentAttrs = { ...(selectedVariant?.attributes || {}), [key]: val }
+                const match =
+                  variants.find((v) => attrKeys.every((k) => v.attributes?.[k] === currentAttrs[k])) ||
+                  variants.find((v) => v.attributes?.[key] === val)
+                if (match) {
+                  setSelectedVariant(match)
+                  const img = match.attributes?.image_url
+                  if (img) {
+                    const idx = views.indexOf(img)
+                    if (idx !== -1) setView(idx)
+                  }
+                }
+              }
+
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: 'var(--space-md)' }}>
+                  {attrKeys.map((key) => {
+                    const options = [...new Set(variants.map((v) => v.attributes?.[key]).filter(Boolean))]
+                    const activeVal = selectedVariant?.attributes?.[key] || ''
+                    return (
+                      <div key={key}>
+                        <span className="field-label" style={{ display: 'block', marginBottom: '6px' }}>
+                          {key}: <strong>{activeVal || `Select ${key}`}</strong>
+                        </span>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          {options.map((val) => {
+                            const isSelected = activeVal === val
+                            return (
+                              <button
+                                key={val}
+                                type="button"
+                                onClick={() => selectAttr(key, val)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '8px',
+                                  padding: '6px 12px',
+                                  borderRadius: '6px',
+                                  border: isSelected ? '2px solid var(--ink, #1a1a1a)' : '1px solid #d1d5db',
+                                  background: isSelected ? '#f9fafb' : '#ffffff',
+                                  cursor: 'pointer',
+                                  fontSize: '0.875rem',
+                                  fontWeight: isSelected ? 600 : 400,
+                                }}
+                              >
+                                {key.toLowerCase() === 'color' && (
+                                  <span
+                                    style={{
+                                      width: '16px',
+                                      height: '16px',
+                                      borderRadius: '50%',
+                                      background: swatchColor(val),
+                                      border: '1px solid rgba(0,0,0,0.2)',
+                                      display: 'inline-block',
+                                    }}
+                                  />
+                                )}
+                                <span>{val}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )
+                  })}
+
+                  {isCustomMixSelected && (
+                    <div style={{ padding: '14px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#f8fafc' }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '8px' }}>
+                        Custom Box Palette ({mixTotalTarget} {customMixConfig.unit || 'pieces'} total)
+                      </div>
+                      <div style={{ display: 'flex', gap: '12px', marginBottom: '10px', flexWrap: 'wrap' }}>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '0.875rem' }}>
+                          <input
+                            type="radio"
+                            name="mixMode"
+                            checked={mixMode === 'seller'}
+                            onChange={() => setMixMode('seller')}
+                          />
+                          <span>Ship Seller&apos;s Choice (Assorted Mix)</span>
+                        </label>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '0.875rem' }}>
+                          <input
+                            type="radio"
+                            name="mixMode"
+                            checked={mixMode === 'custom'}
+                            onChange={() => setMixMode('custom')}
+                          />
+                          <span>Build Your Own {mixTotalTarget}-Piece Mix</span>
+                        </label>
+                      </div>
+
+                      {mixMode === 'custom' && (
+                        <div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            {(customMixConfig.colors || []).map((c) => {
+                              const count = Number(mixCounts[c] || 0)
+                              return (
+                                <div key={c} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: '300px' }}>
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem' }}>
+                                    <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: swatchColor(c), border: '1px solid rgba(0,0,0,0.2)', display: 'inline-block' }} />
+                                    {c}
+                                  </span>
+                                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                    <button
+                                      type="button"
+                                      className="btn btn--outline btn--sm"
+                                      style={{ padding: '2px 8px' }}
+                                      onClick={() => setMixCounts((prev) => ({ ...prev, [c]: Math.max(0, (prev[c] || 0) - 1) }))}
+                                    >
+                                      −
+                                    </button>
+                                    <span className="tabular" style={{ minWidth: '24px', textAlign: 'center', fontWeight: 600 }}>{count}</span>
+                                    <button
+                                      type="button"
+                                      className="btn btn--outline btn--sm"
+                                      style={{ padding: '2px 8px' }}
+                                      onClick={() => {
+                                        if (mixCurrentTotal < mixTotalTarget) {
+                                          setMixCounts((prev) => ({ ...prev, [c]: (prev[c] || 0) + 1 }))
+                                        }
+                                      }}
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                          <div style={{ marginTop: '8px', fontSize: '0.82rem', fontWeight: 600, color: mixCurrentTotal === mixTotalTarget ? '#2e7d32' : '#c05621' }}>
+                            Selected: {mixCurrentTotal} / {mixTotalTarget} {customMixConfig.unit || 'pieces'}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
 
             <div className="pdp-specs">
               {specRows(specs).map(([label, value]) => (
@@ -149,7 +387,7 @@ export function Product() {
 
             <div className="row" style={{ gap: 'var(--space-lg)' }}>
               <div>
-                <span className="field-label">Cut quantity</span>
+                <span className="field-label">Quantity</span>
                 <div className="qty">
                   <button type="button" onClick={() => setMetres((m) => clamp(m - step))} aria-label="Reduce quantity">–</button>
                   <input
@@ -164,7 +402,7 @@ export function Product() {
                   <button type="button" onClick={() => setMetres((m) => clamp(m + step))} aria-label="Add quantity">+</button>
                 </div>
                 <span className="field-help">
-                  {specs.unit === 'metre' ? 'Sold in 0.5m increments (minimum 1.0m)' : `Supplied as ${specs.unit_label || 'one unit'}`}
+                  {isContinuous ? `Sold in ${step} increments` : `Supplied as ${specs.unit_label || 'one unit'}`}
                 </span>
               </div>
               <div>
@@ -177,7 +415,7 @@ export function Product() {
 
             <div className="pdp-actions" style={{ marginTop: 'var(--space-lg)' }}>
               <button className="btn" onClick={addToCart} disabled={outOfStock || busy}>
-                {busy ? 'Adding…' : `Add ${metres}${specs.unit === 'metre' ? 'm' : ''} to bag — ${money(lineTotal, product.currency)}`}
+                {busy ? 'Adding…' : `Add ${metres} ${specs.unit_label || 'unit'} to Cart — ${money(lineTotal, product.currency)}`}
               </button>
               {specs.swatch_price && (
                 <Link className="btn btn--outline" to={`/product/all-purpose-thread-card-24`}>
@@ -205,7 +443,7 @@ export function Product() {
                 <div>
                   <span className="eyebrow">Full roll (50m)</span>
                   <p className="tabular muted" style={{ margin: '0.2rem 0 0' }}>
-                    {money(price * 50 * 0.85, product.currency)} · 15% studio privilege
+                    {money(price * 50 * 0.85, product.currency)} · 15% Bulk Discount
                   </p>
                 </div>
               )}
@@ -223,7 +461,7 @@ export function Product() {
           </div>
           <div className="grid grid--split">
             <div className="prose">
-              <p>{product.description}</p>
+              <p>{dossier.summary || product.description}</p>
               {dossier.stability && <p className="t-body-sm muted">Dimensional stability: {dossier.stability}</p>}
             </div>
             <div className="panel">

@@ -74,9 +74,16 @@ try {
         Http::created(['id' => (int) $pdo->lastInsertId(), 'code' => $code]);
     }
 
-    if ($method === 'PATCH' && isset($_GET['id'])) {
-        $id = Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX);
-        $body = Validate::jsonBody();
+    $body = $method !== 'GET' ? Validate::jsonBody() : [];
+    $id = isset($_GET['id']) ? Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX, false) : null;
+    if ($id === null && preg_match('#/promotions(?:\.php)?/(\d+)#', $_SERVER['REQUEST_URI'] ?? '', $m)) {
+        $id = (int) $m[1];
+    }
+    if ($id === null && isset($body['id']) && is_numeric($body['id'])) {
+        $id = (int) $body['id'];
+    }
+
+    if ($method === 'PATCH' && $id !== null) {
         $code = Validate::str($body['code'] ?? null, 'code', 1, 64, false);
         $type = Validate::enum($body['type'] ?? null, 'type', ['cart_discount', 'bogo', 'tiered', 'free_shipping'], false);
         $conditions = $body['conditions'] ?? null;
@@ -88,14 +95,13 @@ try {
             Http::error(400, 'VALIDATION_FAILED', 'actions must be an object.', ['actions' => 'invalid']);
         }
         $isActive = Validate::bool($body['is_active'] ?? null, 'is_active', false);
-        \assert($id !== null);
         $sets = [];
         $params = [];
         if ($code !== null) { $sets[] = 'code = ?'; $params[] = $code; }
         if ($type !== null) { $sets[] = 'type = ?'; $params[] = $type; }
         if ($conditions !== null) { $sets[] = 'conditions = ?'; $params[] = json_encode($conditions); }
         if ($actions !== null) { $sets[] = 'actions = ?'; $params[] = json_encode($actions); }
-        if ($isActive !== null) { $sets[] = 'is_active = ?'; $params[] = $isActive ? 'TRUE' : 'FALSE'; }
+        if ($isActive !== null) { $sets[] = 'is_active = ?'; $params[] = $isActive ? 1 : 0; }
         $sets[] = 'updated_at = UTC_TIMESTAMP(3)';
         $params[] = $id;
         if (count($sets) > 1) {
@@ -104,9 +110,7 @@ try {
         Http::ok(['id' => $id]);
     }
 
-    if ($method === 'DELETE' && isset($_GET['id'])) {
-        $id = Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX);
-        \assert($id !== null);
+    if ($method === 'DELETE' && $id !== null) {
         $pdo->prepare('DELETE FROM ' . $table . ' WHERE id = ?')->execute([$id]);
         Http::ok(['id' => $id]);
     }

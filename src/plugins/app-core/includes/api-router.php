@@ -28,11 +28,54 @@ final class ApiRouter
     public static function dispatchFromRequest(): void
     {
         $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
-        if (!\is_string($path) || preg_match(self::REQUEST_PATTERN, $path, $matches) !== 1) {
+        if (!\is_string($path) || !str_starts_with($path, '/api/')) {
             return;
         }
 
-        self::dispatch($matches[1], $matches[2] ?? '');
+        $rest = trim(substr($path, 5), '/');
+        if ($rest === '') {
+            return;
+        }
+
+        $parts = explode('/', $rest);
+        $module = preg_replace('/\.php$/', '', $parts[0]);
+
+        if (!\in_array($module, self::modules(), true)) {
+            return;
+        }
+
+        // Parse REST subpath segments into $_GET parameters:
+        // /api/<module>/<id> (e.g. /api/promotions/12, /api/returns/5)
+        // /api/<module>/<subresource>/<id> (e.g. /api/tax/classes/2)
+        // /api/<module>/<id>/<action> (e.g. /api/purchase-orders/3/receive)
+        // /api/<module>/<action> (e.g. /api/auth/login, /api/customer-groups/members)
+        if (count($parts) === 2) {
+            $second = $parts[1];
+            if (is_numeric($second)) {
+                if (!isset($_GET['id'])) $_GET['id'] = $second;
+            } else {
+                if (!isset($_GET['action'])) $_GET['action'] = $second;
+                $_GET[$second] = '1';
+            }
+        } elseif (count($parts) === 3) {
+            if (is_numeric($parts[1])) {
+                if (!isset($_GET['id'])) $_GET['id'] = $parts[1];
+                if (!isset($_GET['action'])) $_GET['action'] = $parts[2];
+                $_GET[$parts[2]] = '1';
+            } else {
+                $_GET[$parts[1]] = '1';
+                if (!isset($_GET['action'])) $_GET['action'] = $parts[1];
+                if (!isset($_GET['id'])) $_GET['id'] = $parts[2];
+            }
+        } elseif (count($parts) > 3) {
+            for ($i = 1; $i < count($parts); $i += 2) {
+                $key = $parts[$i];
+                $val = $parts[$i + 1] ?? '1';
+                $_GET[$key] = $val;
+            }
+        }
+
+        self::dispatch($module, $_GET['action'] ?? '');
     }
 
     public static function dispatch(string $module, string $action): never

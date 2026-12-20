@@ -82,9 +82,12 @@ try {
         Http::created(['product_id' => $productId]);
     }
 
-    if ($method === 'DELETE' && isset($_GET['id'])) {
-        $id = Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX);
-        \assert($id !== null);
+    $id = isset($_GET['id']) ? Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX, false) : null;
+    if ($id === null && preg_match('#/wishlist(?:\.php)?/(\d+)#', $_SERVER['REQUEST_URI'] ?? '', $m)) {
+        $id = (int) $m[1];
+    }
+
+    if ($method === 'DELETE' && $id !== null) {
         $pdo->prepare('DELETE FROM ' . $wishlists . ' WHERE id = ? AND user_id = ?')
             ->execute([$id, $user['id']]);
         Http::ok(['id' => $id]);

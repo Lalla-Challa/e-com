@@ -29,9 +29,9 @@ export function Wishlist() {
 
   const remove = async (id) => {
     try {
-      await api.delete(`/wishlist/${id}`)
+      await api.delete(`/wishlist?id=${id}`)
       setItems((prev) => prev.filter((i) => i.id !== id))
-      flash('Removed from the wish ledger')
+      flash('Removed from wishlist')
     } catch (err) { setError(err.message) }
   }
 
@@ -50,21 +50,21 @@ export function Wishlist() {
   return (
     <div className="wrap">
       <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link to="/">Buttonwalay</Link>
+        <Link to="/">Home</Link>
         <span className="sep">/</span>
-        <span aria-current="page">Wish ledger</span>
+        <span aria-current="page">Wishlist</span>
       </nav>
 
       <div className="section-head">
         <div>
-          <p className="eyebrow">Saved notions</p>
-          <h1 style={{ marginTop: 'var(--space-sm)' }}>Wish ledger</h1>
+          <p className="eyebrow">Saved Items</p>
+          <h1 style={{ marginTop: 'var(--space-sm)' }}>My Wishlist</h1>
           <p className="t-body-sm muted">
-            Keep notions you mean to order. Add from any product page; remove here when you have what you need.
+            Keep items you plan to buy later. Add from any product page and move to cart when ready.
           </p>
         </div>
         <div className="right">
-          <Link className="eyebrow link-u" to="/shop">Enter the catalogue</Link>
+          <Link className="eyebrow link-u" to="/shop">Browse Catalog</Link>
         </div>
       </div>
 
@@ -94,9 +94,9 @@ export function Wishlist() {
                 <span>{item.stock > 0 ? 'in stock' : 'out of stock'}</span>
               </div>
               <h3 className="cloth-name">{item.name}</h3>
-              <p className="cloth-desc">{item.stock > 0 ? `${item.stock} unit${item.stock === 1 ? '' : 's'} on hand` : 'Replenishment pending'}</p>
+              <p className="cloth-desc">{item.stock > 0 ? `${item.stock} ${item.unit_label || 'units'} on hand` : 'Replenishment pending'}</p>
               <div className="cloth-foot">
-                <span className="cloth-price">{money(item.price, item.currency)}<span className="unit"> {item.currency}</span></span>
+                <span className="cloth-price">{money(item.price, item.currency)}{item.unit_label && <span className="unit"> / {item.unit_label}</span>}</span>
                 <Link className="btn btn-sm btn--outline" to={`/product/${item.slug}`}>View</Link>
               </div>
             </div>

@@ -1,23 +1,62 @@
 /**
- * Small display helpers shared by the storefront.
+ * Small display helpers shared by the storefront and admin console.
  *
- * Every number here was computed by the server (the API returns decimal
- * strings); these functions only format for display — they never re-derive a
- * price, discount or total.
+ * Defaults to PKR (Pakistani Rupee) with full support for international currencies.
  */
 
-export function money(amount, currency = 'USD') {
+const CURRENCY_SYMBOLS = {
+  PKR: '₨ ',
+  USD: '$',
+  EUR: '€',
+  GBP: '£',
+  AED: 'AED ',
+  SAR: 'SAR ',
+  JPY: '¥',
+  CAD: 'CA$',
+  AUD: 'AU$',
+  INR: '₹',
+}
+
+export function money(amount, currency = 'PKR') {
   if (amount === null || amount === undefined || amount === '') return '—'
   const value = Number(amount)
   if (Number.isNaN(value)) return String(amount)
-  const symbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : currency === 'JPY' ? '¥' : ''
-  return `${symbol}${value.toFixed(2)}`
+
+  const curr = String(currency || 'PKR').toUpperCase()
+  const symbol = CURRENCY_SYMBOLS[curr] ?? `${curr} `
+
+  const formatted = value.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+
+  return `${symbol}${formatted}`
 }
 
-/** Price per unit, e.g. "$38.00 / m". */
-export function unitPrice(amount, unitLabel, currency = 'USD') {
+export const UNIT_LABELS = {
+  meter: 'Metre (m)',
+  kilo: 'Kilogram (kg)',
+  gram: 'Gram (g)',
+  yard: 'Yard (yd)',
+  centimeter: 'Centimetre (cm)',
+  piece: 'Piece',
+  pack: 'Pack',
+  spool: 'Spool',
+  roll: 'Roll',
+  liter: 'Litre (L)',
+}
+
+export function formatUnit(unit) {
+  if (!unit) return 'Piece'
+  const key = String(unit).toLowerCase()
+  return UNIT_LABELS[key] || String(unit)
+}
+
+/** Price per unit, e.g. "₨ 450.00 / Metre (m)". */
+export function unitPrice(amount, unit, currency = 'PKR') {
   const base = money(amount, currency)
-  return unitLabel ? `${base} / ${unitLabel}` : base
+  const label = unit ? (UNIT_LABELS[unit.toLowerCase()] || unit) : null
+  return label ? `${base} / ${label}` : base
 }
 
 export function dateLabel(value, { withYear = true } = {}) {

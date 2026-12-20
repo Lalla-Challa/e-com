@@ -135,7 +135,14 @@ try {
 
     if ($method === 'DELETE') {
         Auth::requireAdmin();
-        $id = Validate::int($_GET['id'] ?? null, 'id', 1, PHP_INT_MAX);
+        $body = Validate::jsonBody();
+        $id = isset($_GET['id']) ? Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX, false) : null;
+        if ($id === null && isset($body['id']) && is_numeric($body['id'])) {
+            $id = (int) $body['id'];
+        }
+        if ($id === null) {
+            Http::error(400, 'VALIDATION_FAILED', 'Page ID is required.', ['id' => 'required']);
+        }
         $pdo->prepare('DELETE FROM ' . $pages . ' WHERE id = ?')->execute([$id]);
         Http::ok(['deleted' => $id]);
     }

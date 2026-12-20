@@ -92,16 +92,16 @@ export function Auth() {
               Sign in
             </button>
             <button className={`tab${!isLogin ? ' is-active' : ''}`} onClick={() => setMode('register')} type="button">
-              Register new client
+              Create account
             </button>
           </div>
 
-          <p className="eyebrow">{isLogin ? 'Ledger status: active' : 'Client registry'}</p>
-          <h2 style={{ marginTop: 'var(--space-sm)' }}>{isLogin ? 'Access the ledger' : 'Open a client dossier'}</h2>
+          <p className="eyebrow">{isLogin ? 'Customer Login' : 'New Customer'}</p>
+          <h2 style={{ marginTop: 'var(--space-sm)' }}>{isLogin ? 'Sign In to Your Account' : 'Create an Account'}</h2>
           <p className="t-body-sm muted">
             {isLogin
-              ? 'Sign in to review your order history, re-order past consignments and manage restock alerts.'
-              : 'Open a dossier for one-click re-orders, restock alerts on your staple threads, and standing studio accounts.'}
+              ? 'Sign in to review your orders, track shipments, and manage saved delivery addresses.'
+              : 'Create an account for one-click re-ordering, order history tracking, and restock alerts.'}
           </p>
 
           <form onSubmit={submit} style={{ marginTop: 'var(--space-lg)' }}>
@@ -110,40 +110,40 @@ export function Auth() {
             {!isLogin && (
               <>
                 <div className="field">
-                  <label htmlFor="auth-name">Full name / principal maker</label>
-                  <input id="auth-name" value={form.full_name} onChange={set('full_name')} autoComplete="name" placeholder="Sam Okafor" />
-                  <span className="field-help">Name as it should appear on the dispatch manifest.</span>
+                  <label htmlFor="auth-name">Full Name</label>
+                  <input id="auth-name" value={form.full_name} onChange={set('full_name')} autoComplete="name" placeholder="e.g. Fatima Ali" />
+                  <span className="field-help">Your name as it should appear on shipping packages and invoices.</span>
                   {fields.full_name && <span className="field-error">{fields.full_name}</span>}
                 </div>
 
                 <div className="field">
-                  <label htmlFor="auth-affiliation">Studio affiliation &amp; practice</label>
+                  <label htmlFor="auth-affiliation">Customer Type</label>
                   <select id="auth-affiliation" value={affiliation} onChange={(e) => setAffiliation(e.target.value)}>
                     {AFFILIATIONS.map((option) => <option key={option} value={option}>{option}</option>)}
                   </select>
-                  <span className="field-help">Used to tailor restock suggestions on your first dispatch.</span>
+                  <span className="field-help">Helps us recommend relevant sewing materials and bulk packages.</span>
                 </div>
               </>
             )}
 
             <div className="field">
-              <label htmlFor="auth-email">{isLogin ? 'Email' : 'Studio email'}</label>
+              <label htmlFor="auth-email">{isLogin ? 'Email Address' : 'Email Address'}</label>
               <input
                 id="auth-email"
                 type="email"
                 value={form.email}
                 onChange={set('email')}
                 autoComplete="email"
-                placeholder={isLogin ? 'maker@studio.com' : 'studio@yourworkroom.com'}
+                placeholder="name@example.com"
               />
               <span className="field-help">
-                {isLogin ? 'Registered dossier email.' : 'Dispatch confirmations and restock notices route here.'}
+                {isLogin ? 'Your registered account email.' : 'Order confirmations and invoices will be sent here.'}
               </span>
               {fields.email && <span className="field-error">{fields.email}</span>}
             </div>
 
             <div className="field">
-              <label htmlFor="auth-pass">{isLogin ? 'Password' : 'Define security key (min. 8 characters)'}</label>
+              <label htmlFor="auth-pass">{isLogin ? 'Password' : 'Password (minimum 8 characters)'}</label>
               <input
                 id="auth-pass"
                 type="password"
@@ -158,21 +158,21 @@ export function Auth() {
             {!isLogin && (
               <label className="checkline" style={{ marginBottom: 'var(--space-md)' }}>
                 <input type="checkbox" defaultChecked readOnly />
-                Open a studio account — qualifies working studios for invoice terms and roll-run cut pricing.
+                Receive exclusive sale discounts, restock alerts, and seasonal sewing offers.
               </label>
             )}
 
             <button className="btn btn--block" disabled={busy}>
-              {busy ? 'Verifying…' : isLogin ? 'Sign in to the ledger' : 'Open client dossier'}
+              {busy ? 'Please wait…' : isLogin ? 'Sign In' : 'Create Account'}
             </button>
           </form>
 
           <p className="t-body-sm muted" style={{ marginTop: 'var(--space-md)' }}>
             {isLogin
-              ? 'Need a dossier? Choose “Register new client”.'
-              : 'Already registered? Choose “Sign in”.'}
+              ? 'Don’t have an account? Click “Create account” above.'
+              : 'Already have an account? Click “Sign in” above.'}
             {' '}
-            <Link className="link-u" to="/page/about">About the house</Link>
+            <Link className="link-u" to="/page/about">About Buttonwalay</Link>
           </p>
         </div>
       </div>

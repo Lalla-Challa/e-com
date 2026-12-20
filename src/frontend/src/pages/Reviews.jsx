@@ -115,14 +115,14 @@ export function Reviews() {
 
       <div className="section-head" style={{ marginTop: 'var(--space-xl)' }}>
         <div>
-          <p className="eyebrow">All notions</p>
-          <h2>{loading ? 'Consulting the ledger…' : `${total} appraisal${total === 1 ? '' : 's'} recorded`}</h2>
+          <p className="eyebrow">Customer Reviews</p>
+          <h2>{loading ? 'Loading reviews…' : `${total} review${total === 1 ? '' : 's'}`}</h2>
         </div>
-        <span className="eyebrow">Most recent appraisals first</span>
+        <span className="eyebrow">Most recent reviews first</span>
       </div>
 
       {!loading && reviews.length === 0 ? (
-        <p className="empty">No appraisals recorded yet. Verified buyers may publish the first note.</p>
+        <p className="empty">No reviews recorded yet. Verified buyers may leave the first review.</p>
       ) : (
         <div className="review-list">
           {reviews.map((r) => (
@@ -131,13 +131,13 @@ export function Reviews() {
                 <div>
                   <p className="review-item__who">
                     {r.author}
-                    {r.is_verified_purchase && <span className="tag tag--ok" style={{ marginLeft: '0.6rem' }}>Verified</span>}
+                    {r.is_verified_purchase && <span className="tag tag--ok" style={{ marginLeft: '0.6rem' }}>Verified Purchase</span>}
                   </p>
                   <h3 className="review-item__title">{r.title}</h3>
                 </div>
                 <div className="right">
                   <span className="stars">{stars(r.rating)}</span>
-                  <p className="eyebrow" style={{ margin: 0 }}>Recorded {dateLabel(r.created_at)}</p>
+                  <p className="eyebrow" style={{ margin: 0 }}>Posted on {dateLabel(r.created_at)}</p>
                 </div>
               </div>
 
@@ -145,16 +145,16 @@ export function Reviews() {
 
               <div className="review-item__facts">
                 <div>
-                  <span className="eyebrow">Notion</span>
+                  <span className="eyebrow">Product</span>
                   <Link className="tabular link-u" to={`/product/${r.product?.slug}`}>{r.product?.name}</Link>
                 </div>
                 <div>
-                  <span className="eyebrow">Ledger reference</span>
-                  <span className="tabular">Verified client #{String(r.id).padStart(4, '0')}</span>
+                  <span className="eyebrow">Review ID</span>
+                  <span className="tabular">Verified Buyer #{String(r.id).padStart(4, '0')}</span>
                 </div>
                 <div>
-                  <span className="eyebrow">Assessment</span>
-                  <span className="tabular">{r.rating}/5 from a verified buyer</span>
+                  <span className="eyebrow">Rating</span>
+                  <span className="tabular">{r.rating}/5 from a verified customer</span>
                 </div>
               </div>
             </article>
@@ -174,10 +174,10 @@ export function Reviews() {
       )}
 
       <div className="note" style={{ marginTop: 'var(--space-xl)' }}>
-        <p className="eyebrow">Submit an appraisal note</p>
+        <p className="eyebrow">Leave a Review</p>
         <p style={{ margin: '0.35rem 0 0' }}>
-          Appraisals are open to verified purchasers only: once an order containing a notion is paid, the product page accepts a
-          note from that account. Open any product you have bought and publish your assessment there.
+          Reviews are open to verified purchasers only: once an order is paid, the product page accepts a
+          review from your account. Open any product you purchased to share your feedback.
         </p>
       </div>
     </div>

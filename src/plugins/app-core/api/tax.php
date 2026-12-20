@@ -221,18 +221,20 @@ try {
         Http::ok(['id' => $id]);
     }
 
-    if ($method === 'DELETE' && isset($_GET['classes'], $_GET['id'])) {
-        $id = Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX);
-        \assert($id !== null);
-        $pdo->prepare('DELETE FROM ' . $classes . ' WHERE id = ?')->execute([$id]);
-        Http::ok(['id' => $id]);
+    $uri = $_SERVER['REQUEST_URI'] ?? '';
+    $delId = isset($_GET['id']) ? Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX, false) : null;
+    if ($delId === null && preg_match('#/(?:classes|rates)/(\d+)#', $uri, $m)) {
+        $delId = (int) $m[1];
     }
 
-    if ($method === 'DELETE' && isset($_GET['rates'], $_GET['id'])) {
-        $id = Validate::int($_GET['id'], 'id', 1, PHP_INT_MAX);
-        \assert($id !== null);
-        $pdo->prepare('DELETE FROM ' . $rates . ' WHERE id = ?')->execute([$id]);
-        Http::ok(['id' => $id]);
+    if ($method === 'DELETE' && (isset($_GET['classes']) || str_contains($uri, '/classes/')) && $delId !== null) {
+        $pdo->prepare('DELETE FROM ' . $classes . ' WHERE id = ?')->execute([$delId]);
+        Http::ok(['id' => $delId]);
+    }
+
+    if ($method === 'DELETE' && (isset($_GET['rates']) || str_contains($uri, '/rates/')) && $delId !== null) {
+        $pdo->prepare('DELETE FROM ' . $rates . ' WHERE id = ?')->execute([$delId]);
+        Http::ok(['id' => $delId]);
     }
 
     Http::error(405, 'METHOD_NOT_ALLOWED', 'Unsupported method for tax.');

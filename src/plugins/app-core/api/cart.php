@@ -52,12 +52,17 @@ try {
         return ['id' => (int) $pdo->lastInsertId()];
     };
 
-    $loadCart = static function (int $cartId) use ($pdo, $items, $products): array {
+    $variantsTable = Db::table('product_variants');
+
+    $loadCart = static function (int $cartId) use ($pdo, $items, $products, $variantsTable): array {
         $stmt = $pdo->prepare(
-            'SELECT i.id, i.product_id, i.quantity, i.unit_price, p.slug, p.name, p.image_url, p.stock, p.metadata,
-                    p.price AS current_price, p.is_active
+            'SELECT i.id, i.product_id, i.variant_id, i.quantity, i.unit_price, i.custom_options,
+                    p.slug, p.name, p.image_url, p.stock, p.metadata,
+                    p.price AS current_price, p.is_active,
+                    v.attributes AS variant_attrs, v.price_adjustment AS variant_adj
              FROM ' . $items . ' i
              JOIN ' . $products . ' p ON p.id = i.product_id
+             LEFT JOIN ' . $variantsTable . ' v ON v.id = i.variant_id
              WHERE i.cart_id = ?
              ORDER BY i.created_at ASC, i.id ASC'
         );
@@ -71,9 +76,30 @@ try {
             $lineTotal = bcmul((string) $row['unit_price'], $qtyStr, 2);
             $subtotal = bcadd($subtotal, $lineTotal, 2);
             $count += (float) $qtyStr;
+            $expectedPrice = bcadd((string) $row['current_price'], (string) ($row['variant_adj'] ?? '0.00'), 2);
+
+            $variantLabel = null;
+            if (!empty($row['variant_attrs'])) {
+                $vAttrs = json_decode((string) $row['variant_attrs'], true);
+                if (is_array($vAttrs)) {
+                    $parts = [];
+                    foreach ($vAttrs as $k => $val) {
+                        if ($k !== 'image_url' && $k !== 'Pack Size' && $val !== '') {
+                            $parts[] = "{$k}: {$val}";
+                        }
+                    }
+                    if ($parts !== []) {
+                        $variantLabel = implode(' • ', $parts);
+                    }
+                }
+            }
+
             $lines[] = [
                 'id' => (int) $row['id'],
                 'product_id' => (int) $row['product_id'],
+                'variant_id' => $row['variant_id'] !== null ? (int) $row['variant_id'] : null,
+                'variant_label' => $variantLabel,
+                'custom_options' => $row['custom_options'] !== null ? json_decode((string) $row['custom_options'], true) : null,
                 'slug' => (string) $row['slug'],
                 'name' => (string) $row['name'],
                 'image_url' => $row['image_url'] !== null ? (string) $row['image_url'] : null,
@@ -84,7 +110,7 @@ try {
                 // Fabric facts (unit, composition, weight) so the bag can speak
                 // in metres rather than re-inventing the catalogue in the SPA.
                 'specs' => $row['metadata'] !== null ? json_decode((string) $row['metadata'], true) : null,
-                'price_changed' => bccomp((string) $row['unit_price'], (string) $row['current_price'], 2) !== 0,
+                'price_changed' => bccomp((string) $row['unit_price'], $expectedPrice, 2) !== 0,
                 'is_active' => (bool) $row['is_active'],
             ];
         }
@@ -122,13 +148,46 @@ try {
         } catch (ValidationException $e) {
             Http::error(400, 'VALIDATION_FAILED', 'Invalid cart payload.', $e->fields);
         }
-        if (bccomp((string) $product['stock'], $quantity, 2) < 0 || bccomp((string) $product['stock'], '0', 2) <= 0) {
+        if (bccomp((string) $product['stock'], '0', 2) <= 0) {
             Http::error(422, 'OUT_OF_STOCK', 'That product is out of stock.');
         }
 
+        $variantId = isset($body['variant_id']) && $body['variant_id'] !== null && $body['variant_id'] !== ''
+            ? Validate::int($body['variant_id'], 'variant_id', 1, PHP_INT_MAX)
+            : null;
+        $effectivePrice = (string) $product['price'];
+        if ($variantId !== null) {
+            $vStmt = $pdo->prepare('SELECT price_adjustment, is_active FROM ' . $variantsTable . ' WHERE id = ? AND product_id = ? LIMIT 1');
+            $vStmt->execute([$variantId, $productId]);
+            $vRow = $vStmt->fetch();
+            if ($vRow === false || !(bool) $vRow['is_active']) {
+                Http::error(404, 'NOT_FOUND', 'Selected option not found.');
+            }
+            $effectivePrice = bcadd($effectivePrice, (string) $vRow['price_adjustment'], 2);
+        }
+
+        $customOptionsJson = null;
+        if (isset($body['custom_options']) && $body['custom_options'] !== null) {
+            $customOptionsJson = json_encode($body['custom_options'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+
         $cart = $ensureCart();
-        $merge = $pdo->prepare('SELECT id, quantity FROM ' . $items . ' WHERE cart_id = ? AND product_id = ? LIMIT 1');
-        $merge->execute([$cart['id'], $productId]);
+        $mergeSql = 'SELECT id, quantity FROM ' . $items . ' WHERE cart_id = ? AND product_id = ?';
+        $mergeParams = [$cart['id'], $productId];
+        if ($variantId !== null) {
+            $mergeSql .= ' AND variant_id = ?';
+            $mergeParams[] = $variantId;
+        } else {
+            $mergeSql .= ' AND variant_id IS NULL';
+        }
+        if ($customOptionsJson !== null) {
+            $mergeSql .= ' AND custom_options = ?';
+            $mergeParams[] = $customOptionsJson;
+        } else {
+            $mergeSql .= ' AND custom_options IS NULL';
+        }
+        $merge = $pdo->prepare($mergeSql . ' LIMIT 1');
+        $merge->execute($mergeParams);
         $existing = $merge->fetch();
 
         if ($existing !== false) {
@@ -140,10 +199,10 @@ try {
                 Http::error(422, 'STOCK_CONFLICT', 'Not enough stock for that quantity.', ['quantity' => 'only ' . $product['stock'] . ' available']);
             }
             $pdo->prepare('UPDATE ' . $items . ' SET quantity = ?, unit_price = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?')
-                ->execute([$newQty, (string) $product['price'], (int) $existing['id']]);
+                ->execute([$newQty, $effectivePrice, (int) $existing['id']]);
         } else {
-            $pdo->prepare('INSERT INTO ' . $items . ' (cart_id, product_id, quantity, unit_price, created_at, updated_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))')
-                ->execute([$cart['id'], $productId, $quantity, (string) $product['price']]);
+            $pdo->prepare('INSERT INTO ' . $items . ' (cart_id, product_id, variant_id, quantity, unit_price, custom_options, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))')
+                ->execute([$cart['id'], $productId, $variantId, $quantity, $effectivePrice, $customOptionsJson]);
         }
 
         $pdo->prepare('UPDATE ' . $carts . ' SET updated_at = UTC_TIMESTAMP(3) WHERE id = ?')->execute([$cart['id']]);

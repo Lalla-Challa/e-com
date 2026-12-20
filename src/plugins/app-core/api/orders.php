@@ -59,7 +59,7 @@ try {
 
     $orderPayload = static function (array $row) use ($pdo, $orderItems, $products, $notes, $user, $transitions): array {
         $itemsStmt = $pdo->prepare(
-            'SELECT oi.product_id, oi.quantity, oi.unit_price, p.slug, p.name, p.image_url, p.metadata
+            'SELECT oi.product_id, oi.quantity, oi.unit, oi.unit_price, p.slug, p.name, p.image_url, p.unit AS product_unit, p.metadata
              FROM ' . $orderItems . ' oi
              JOIN ' . $products . ' p ON p.id = oi.product_id
              WHERE oi.order_id = ? ORDER BY oi.id ASC'
@@ -73,25 +73,35 @@ try {
         $noteStmt = $pdo->prepare($noteSql);
         $noteStmt->execute([(int) $row['id']]);
 
-        // Each line carries its selling unit so the record can say "3 m cut"
-        // for cloth and "2 × spool" for a notion, instead of calling every
-        // line a cut regardless of what was actually sold.
+        $unitLabels = [
+            'meter' => 'metre',
+            'kilo' => 'kg',
+            'gram' => 'g',
+            'yard' => 'yd',
+            'centimeter' => 'cm',
+            'piece' => 'unit',
+            'pack' => 'pack',
+            'spool' => 'spool',
+            'roll' => 'roll',
+            'liter' => 'L',
+        ];
+
         $itemRows = [];
         foreach ($itemsStmt->fetchAll() as $r) {
             $meta = $r['metadata'] !== null ? json_decode((string) $r['metadata'], true) : null;
             $meta = \is_array($meta) ? $meta : [];
-            $unit = isset($meta['unit']) && \is_string($meta['unit']) ? $meta['unit'] : null;
-            $unitLabel = isset($meta['unit_label']) && \is_string($meta['unit_label']) ? $meta['unit_label'] : null;
+            $unit = !empty($r['unit']) ? (string) $r['unit'] : (!empty($r['product_unit']) ? (string) $r['product_unit'] : ($meta['unit'] ?? 'piece'));
+            $unitLabel = $unitLabels[$unit] ?? ($meta['unit_label'] ?? $unit);
             $itemRows[] = [
                 'product_id' => (int) $r['product_id'],
                 'slug' => (string) $r['slug'],
                 'name' => (string) $r['name'],
                 'image_url' => $r['image_url'] !== null ? (string) $r['image_url'] : null,
-                'quantity' => (int) $r['quantity'],
+                'quantity' => (float) $r['quantity'],
                 'unit' => $unit,
                 'unit_label' => $unitLabel,
                 'unit_price' => Money::norm($r['unit_price']),
-                'line_total' => Money::mul(Money::norm($r['unit_price']), (string) (int) $r['quantity']),
+                'line_total' => Money::mul(Money::norm($r['unit_price']), (string) $r['quantity']),
             ];
         }
 
@@ -112,6 +122,9 @@ try {
             'tax_name' => $row['tax_name'] ?? null,
             'shipping_method_code' => $row['shipping_method_code'] ?? null,
             'shipping_method_name' => $row['shipping_method_name'] ?? null,
+            'payment_method' => $row['payment_method'] ?? 'cod',
+            'payment_reference' => $row['payment_reference'] ?? null,
+            'payment_status' => $row['payment_status'] ?? 'pending',
             'cancelled_at' => $row['cancelled_at'] ?? null,
             'refunded_at' => $row['refunded_at'] ?? null,
             'refunded_amount' => Money::norm($row['refunded_amount'] ?? 0),
@@ -178,6 +191,55 @@ try {
         \assert($id !== null);
 
         $action = $body['action'] ?? null;
+
+        // ---- Payment update (admin payment management) ---------------------
+        if ($action === 'update_payment') {
+            $paymentStatus = Validate::enum($body['payment_status'] ?? 'paid', 'payment_status', ['pending', 'paid', 'failed', 'refunded']) ?? 'paid';
+            $paymentRef = Validate::str($body['payment_reference'] ?? null, 'payment_reference', 0, 120, false);
+            $note = Validate::str($body['note'] ?? null, 'note', 0, 1000, false);
+
+            $pdo->beginTransaction();
+            try {
+                $stmt = $pdo->prepare('SELECT * FROM ' . $orders . ' WHERE id = ? LIMIT 1 FOR UPDATE');
+                $stmt->execute([$id]);
+                $order = $stmt->fetch();
+                if ($order === false) {
+                    $pdo->rollBack();
+                    Http::error(404, 'NOT_FOUND', 'Order not found.');
+                }
+                \assert($order !== false);
+
+                $sets = ['payment_status = ?', 'updated_at = UTC_TIMESTAMP(3)'];
+                $params = [$paymentStatus];
+                if ($paymentRef !== null && $paymentRef !== '') {
+                    $sets[] = 'payment_reference = ?';
+                    $params[] = $paymentRef;
+                }
+                if ($paymentStatus === 'paid' && (string) $order['status'] === 'pending') {
+                    $sets[] = 'status = ?';
+                    $params[] = 'paid';
+                }
+                $params[] = $id;
+
+                $pdo->prepare('UPDATE ' . $orders . ' SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($params);
+
+                $msg = "Payment recorded as: {$paymentStatus}.";
+                if ($paymentRef) {
+                    $msg .= " Reference: {$paymentRef}.";
+                }
+                if ($note) {
+                    $msg .= " Note: {$note}";
+                }
+                $addNote($id, $user['id'], $user['full_name'], 'internal', $msg);
+
+                $pdo->commit();
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                throw $e;
+            }
+
+            Http::ok(['order' => ['id' => $id, 'payment_status' => $paymentStatus, 'changed' => true]]);
+        }
 
         // ---- Fulfillment ----------------------------------------------------
         if ($action === 'fulfill') {
@@ -264,6 +326,9 @@ try {
             $params = [$status];
             if ($status === 'cancelled') {
                 $sets[] = 'cancelled_at = UTC_TIMESTAMP(3)';
+            }
+            if ($status === 'delivered') {
+                $sets[] = 'delivered_at = UTC_TIMESTAMP(3)';
             }
             if ($status === 'refunded') {
                 $sets[] = 'refunded_at = UTC_TIMESTAMP(3)';
@@ -356,8 +421,7 @@ try {
     $total = (int) $countStmt->fetchColumn();
 
     $listStmt = $pdo->prepare(
-        'SELECT id, user_id, status, subtotal, discount, shipping, tax, total, currency, item_count, customer_email, coupon_code, created_at
-         FROM ' . $orders . '
+        'SELECT * FROM ' . $orders . '
          WHERE ' . $where . '
          ORDER BY created_at DESC
          LIMIT ' . $perPage . ' OFFSET ' . (($page - 1) * $perPage)
@@ -368,6 +432,9 @@ try {
         'id' => (int) $row['id'],
         'user_id' => $row['user_id'] !== null ? (int) $row['user_id'] : null,
         'status' => (string) $row['status'],
+        'payment_method' => $row['payment_method'] ?? 'cod',
+        'payment_reference' => $row['payment_reference'] ?? null,
+        'payment_status' => $row['payment_status'] ?? 'pending',
         'subtotal' => Money::norm($row['subtotal']),
         'discount' => Money::norm($row['discount'] ?? 0),
         'shipping' => Money::norm($row['shipping']),

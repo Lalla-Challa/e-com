@@ -8,10 +8,10 @@ import { dateLabel, money, statusTone, titleCase } from '../lib/format.js'
 const STATUS_FLOW = ['pending', 'paid', 'shipped', 'delivered']
 
 const TABS = [
-  ['overview', 'Overview & ledger'],
-  ['orders', 'Orders & records'],
-  ['addresses', 'Dispatch directives'],
-  ['profile', 'Client profile & security'],
+  ['overview', 'Overview'],
+  ['orders', 'My Orders'],
+  ['addresses', 'Saved Addresses'],
+  ['profile', 'Account Settings'],
 ]
 
 /**
@@ -58,14 +58,14 @@ export function Account() {
     return { spend, units, inFlight }
   }, [orders])
 
-  if (!ready) return <div className="wrap"><p className="muted">Opening the dossier…</p></div>
+  if (!ready) return <div className="wrap"><p className="muted">Loading your account…</p></div>
 
   if (!user) {
     return (
       <div className="wrap">
-        <h1>Client dossier</h1>
-        <p className="muted">Sign in to review your order history, re-order records and dispatch notes.</p>
-        <Link className="btn" to="/auth">Sign in to the ledger</Link>
+        <h1>My Account</h1>
+        <p className="muted">Sign in to view your order history, tracking details, and saved addresses.</p>
+        <Link className="btn" to="/auth">Sign In</Link>
       </div>
     )
   }
@@ -90,20 +90,20 @@ export function Account() {
   return (
     <div className="wrap">
       <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link to="/">Buttonwalay</Link>
+        <Link to="/">Home</Link>
         <span className="sep">/</span>
-        <span aria-current="page">Client dossier</span>
+        <span aria-current="page">My Account</span>
       </nav>
 
       <div className="section-head">
         <div>
-          <p className="eyebrow">Client registry // ref #{String(user.id).padStart(4, '0')}</p>
+          <p className="eyebrow">Customer Account #{String(user.id).padStart(4, '0')}</p>
           <h1 style={{ marginTop: 'var(--space-sm)' }}>{user.full_name}</h1>
-          <p className="t-body-sm muted">{user.email} · {titleCase(user.role)} tier</p>
+          <p className="t-body-sm muted">{user.email} · {titleCase(user.role)}</p>
         </div>
         <div className="right">
-          <p className="eyebrow">Counter concierge</p>
-          <p className="t-body-sm muted">Restock desk · Mon–Sat</p>
+          <p className="eyebrow">Support</p>
+          <p className="t-body-sm muted">Mon–Sat 9am–7pm</p>
           <button className="eyebrow link-u" onClick={signOut}>Sign out</button>
         </div>
       </div>
@@ -120,43 +120,43 @@ export function Account() {
         <>
           <div className="kpi-grid">
             <div className="kpi">
-              <span className="eyebrow">Units on order</span>
+              <span className="eyebrow">Items Ordered</span>
               <span className="v">{totals.units}</span>
-              <span className="note">Across {orders?.length || 0} consignment{(orders?.length || 0) === 1 ? '' : 's'}</span>
+              <span className="note">Across {orders?.length || 0} order{(orders?.length || 0) === 1 ? '' : 's'}</span>
             </div>
             <div className="kpi">
-              <span className="eyebrow">Lifetime acquisition</span>
+              <span className="eyebrow">Total Amount Spent</span>
               <span className="v">{money(totals.spend)}</span>
-              <span className="note">All recorded order ledgers</span>
+              <span className="note">All confirmed orders</span>
             </div>
             <div className="kpi">
-              <span className="eyebrow">In-flight orders</span>
+              <span className="eyebrow">Active Orders</span>
               <span className="v">{totals.inFlight.length}</span>
-              <span className="note">Pending, paid or in transit</span>
+              <span className="note">Pending, paid or in delivery</span>
             </div>
             <div className="kpi">
-              <span className="eyebrow">Guild tier</span>
+              <span className="eyebrow">Account Role</span>
               <span className="v" style={{ fontSize: 'var(--title-lg)' }}>{titleCase(user.role)}</span>
-              <span className="note">Tax-exempt invoicing available on request</span>
+              <span className="note">Standard Member</span>
             </div>
           </div>
 
           <div className="grid grid--split" style={{ marginTop: 'var(--space-lg)' }}>
             <div className="panel">
               <div className="panel-head">
-                <h2 style={{ margin: 0, fontSize: 'var(--title-lg)' }}>Active consignments</h2>
-                <span className="eyebrow">{totals.inFlight.length} in flight</span>
+                <h2 style={{ margin: 0, fontSize: 'var(--title-lg)' }}>Active Orders</h2>
+                <span className="eyebrow">{totals.inFlight.length} in progress</span>
               </div>
               {totals.inFlight.length === 0 ? (
-                <p className="t-body-sm muted">No consignment is in transit. Orders appear here once one has been lodged.</p>
+                <p className="t-body-sm muted">No orders currently in progress. Your new orders will appear here.</p>
               ) : (
                 <div className="ledger">
                   {totals.inFlight.map((o) => (
                     <div className="ledger-row" key={o.id} style={{ gridTemplateColumns: '1fr 140px 110px' }}>
                       <span>
-                        <span className="eyebrow">Consignment #{String(o.id).padStart(6, '0')}</span>
+                        <span className="eyebrow">Order #{String(o.id).padStart(6, '0')}</span>
                         <span className="tabular" style={{ display: 'block' }}>
-                          {o.item_count} unit{o.item_count === 1 ? '' : 's'} reserved · discharged {dateLabel(o.created_at)}
+                          {o.item_count} item{o.item_count === 1 ? '' : 's'} · ordered on {dateLabel(o.created_at)}
                         </span>
                       </span>
                       <span><span className={`tag ${statusTone(o.status)}`}>{titleCase(o.status)}</span></span>
@@ -189,20 +189,20 @@ export function Account() {
 
       {tab === 'orders' && !openId && (
         orders === null ? (
-          <p className="muted">Consulting the ledger…</p>
+          <p className="muted">Loading orders…</p>
         ) : orders.length === 0 ? (
           <div className="empty">
-            <p style={{ marginBottom: 'var(--space-md)' }}>No consignment has been recorded yet.</p>
-            <Link className="btn" to="/shop">Enter the catalogue</Link>
+            <p style={{ marginBottom: 'var(--space-md)' }}>You haven&apos;t placed any orders yet.</p>
+            <Link className="btn" to="/shop">Browse Catalog</Link>
           </div>
         ) : (
           <div className="ledger">
             <div className="ledger-row ledger-head" style={{ gridTemplateColumns: '110px 150px 130px 90px 130px 100px' }}>
-              <span>Consignment</span>
-              <span>Recorded</span>
-              <span>State</span>
-              <span>Units</span>
-              <span>Ledger total</span>
+              <span>Order #</span>
+              <span>Date</span>
+              <span>Status</span>
+              <span>Items</span>
+              <span>Total</span>
               <span />
             </div>
             {orders.map((o) => (
@@ -213,7 +213,7 @@ export function Account() {
                 <span className="tabular">{o.item_count}</span>
                 <span className="tabular">{money(o.total, o.currency)}</span>
                 <span className="right">
-                  <button className="eyebrow link-u" onClick={() => setOpenId(o.id)}>Open</button>
+                  <button className="eyebrow link-u" onClick={() => setOpenId(o.id)}>View Details</button>
                 </span>
               </div>
             ))}
@@ -226,11 +226,11 @@ export function Account() {
           <p className="alert alert-error">{detail.error}</p>
         ) : (
           <>
-            <button className="eyebrow link-u" onClick={() => setOpenId(null)}>← Back to the order ledger</button>
+            <button className="eyebrow link-u" onClick={() => setOpenId(null)}>← Back to all orders</button>
 
             <div className="section-head" style={{ marginTop: 'var(--space-md)' }}>
               <div>
-                <p className="eyebrow">Consignment record</p>
+                <p className="eyebrow">Order Details</p>
                 <h2>#{String(detail.id).padStart(6, '0')}</h2>
               </div>
               <span className={`tag ${statusTone(detail.status)}`}>{titleCase(detail.status)}</span>
@@ -266,9 +266,9 @@ export function Account() {
                         <span className="t-body-sm muted">{item.quantity} × {money(item.unit_price, detail.currency)}</span>
                       </span>
                       <span className="tabular muted right">
-                        {item.unit === 'metre'
+                        {item.unit === 'metre' || item.unit === 'meter'
                           ? `${item.quantity} m cut`
-                          : `${item.quantity} × ${item.unit_label || 'unit'}`}
+                          : `${item.quantity} ${item.unit_label || 'units'}`}
                       </span>
                       <span className="tabular right">{money(item.line_total, detail.currency)}</span>
                     </div>

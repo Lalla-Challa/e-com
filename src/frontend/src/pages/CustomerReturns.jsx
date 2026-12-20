@@ -77,15 +77,15 @@ export function CustomerReturns() {
 
       <div className="section-head">
         <div>
-          <p className="eyebrow">Return a consignment</p>
-          <h1 style={{ marginTop: 'var(--space-sm)' }}>Returns</h1>
+          <p className="eyebrow">Return an order</p>
+          <h1 style={{ marginTop: 'var(--space-sm)' }}>Returns &amp; Exchanges</h1>
           <p className="t-body-sm muted">
-            Request a return on a delivered order within 30 days. The house reviews each request and will
-            confirm refund and restock details.
+            Request a return on a delivered order within 30 days. Our team reviews each request and will
+            confirm refund or replacement details.
           </p>
         </div>
         <div className="right">
-          <Link className="eyebrow link-u" to="/account">Account dossier</Link>
+          <Link className="eyebrow link-u" to="/account">My Account</Link>
         </div>
       </div>
 

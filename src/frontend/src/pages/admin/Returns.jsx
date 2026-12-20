@@ -48,7 +48,7 @@ export function Returns() {
 
   const decide = async (id, status, refundAmount) => {
     try {
-      await api.patch(`/returns/${id}`, { status, refund_amount: refundAmount !== '' ? refundAmount : undefined })
+      await api.patch(`/returns?id=${id}`, { status, refund_amount: refundAmount !== '' ? refundAmount : undefined })
       flash(`Return #${id} → ${status}`)
       load()
       loadDetail(id)
